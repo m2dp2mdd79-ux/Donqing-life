@@ -103,7 +103,8 @@ img.proof{max-width:100%;border-radius:10px;border:1px solid var(--line)}
 </main>
 <script>
 var CFG={"liffId":"2013244328-atNbwvtR","exec":"https://script.google.com/macros/s/AKfycbxZerTNArBAWUmGFg3_cQxCI6pPVHVHqXX_vCTonN8nE-44hYjgEn6ydoJIH2ER1XMI/exec","init":{},"external":true};
-var S={token:'',me:null,params:{},attM:'',cur:null,pos:null};
+var S={token:'',me:null,params:{},attM:'',cur:null,pos:null,pre:{}};
+function got(name,action,data){var v=S.pre[name];if(v){delete S.pre[name];return Promise.resolve(v)}return call(action,data)}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var TITLES={home:'員工專區',punch:'打卡',leave:'請假申請',fix:'補打卡',att:'我的出勤',mine:'我的申請',approve:'待核准',detail:'審核',admin:'管理',notice:'請假須知',bind:'員工綁定',test:'LIFF 試驗'};
@@ -130,9 +131,9 @@ function start(){S.params=readParams();
    liff.login({redirectUri:location.href});return}
   S.token=liff.getIDToken();if(!S.token)throw new Error('拿不到 LINE 登入憑證（LIFF 的 Scope 要勾 openid）');
   if(S.params.bind)return bindStart(S.params.bind);
-  return loadMe().then(function(){route(S.params.p||'home')})
+  return loadMe(S.params.p).then(function(){route(S.params.p||'home')})
  }).catch(fail)}
-function loadMe(){return call('me').then(function(r){S.me=r.emp?r:null;
+function loadMe(p){var also={approve:'pending',mine:'mine',att:'attendance',notice:'notice'}[p]||'';return call('me',{also:also}).then(function(r){S.me=r.emp?r:null;if(r.extra&&also)S.pre[also]=r.extra;
  if(!r.emp){throw new Error(r.waiting?'綁定申請已送出，等經理核准後就可以使用。':'您還不是已綁定的員工。\n請在店內掃經理提供的「員工綁定」QR Code。')}
  $('testBanner').classList.toggle('on',!!r.test);if(r.test)$('testBanner').textContent='⚠️ 測試中，不計出勤（到 '+r.test+'）';
  fillForms();return r})}
@@ -168,19 +169,19 @@ function sendLeave(){var d={type:'請假',leaveType:$('lType').value,date:$('lDa
  var f=$('lProof').files&&$('lProof').files[0];if(d.leaveType==='病假'&&!f){$('lErr').textContent='病假要附就醫證明照片';return}
  $('lSend').disabled=true;$('lErr').textContent='送出中…';
  (d.leaveType==='病假'?shrink(f).then(function(p){d.proof=p}):Promise.resolve()).then(function(){return call('submit',d)})
- .then(function(r){$('lErr').textContent='';$('lReason').value='';$('lProof').value='';alert(r.message);go('mine')}).catch(function(e){$('lErr').textContent=e.message}).then(function(){$('lSend').disabled=false})}
+ .then(function(r){$('lErr').textContent='';$('lReason').value='';$('lProof').value='';if(r.mine)S.pre.mine=r.mine;go('mine');setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('lErr').textContent=e.message}).then(function(){$('lSend').disabled=false})}
 function sendFix(){var d={type:'補打卡',date:$('fDate').value,which:$('fWhich').value,time:$('fTime').value,reason:$('fReason').value};$('fErr').textContent='送出中…';
- call('submit',d).then(function(r){$('fErr').textContent='';$('fReason').value='';alert(r.message);go('mine')}).catch(function(e){$('fErr').textContent=e.message})}
+ call('submit',d).then(function(r){$('fErr').textContent='';$('fReason').value='';if(r.mine)S.pre.mine=r.mine;go('mine');setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('fErr').textContent=e.message})}
 function tag(st){return '<span class="tag '+(st==='待核准'?'p':st==='已核准'?'y':'n')+'">'+esc(st)+'</span>'}
 function reqLine(r){return r.type==='請假'?esc(r.leaveType)+'　'+esc(r.date)+'　'+esc(r.start)+'～'+esc(r.end)+'（'+esc(r.hours)+' 小時）'+(r.proof?'　'+esc(r.proof):''):(r.type==='補打卡'?'補'+esc(r.which)+'　'+esc(r.date)+' '+esc(r.time):'員工綁定')}
-function loadMine(){$('mineList').innerHTML='<div class="muted">讀取中…</div>';call('mine').then(function(l){
+function loadMine(){$('mineList').innerHTML='<div class="muted">讀取中…</div>';got('mine','mine').then(function(l){
  $('mineList').innerHTML=l.length?l.map(function(r){return '<div class="it"><b>'+esc(r.type)+'</b>'+tag(r.status)+'<div>'+reqLine(r)+'</div><div class="muted">'+esc(r.reason)+(r.by?'　處理：'+esc(r.by):'')+(r.rejectReason?'　理由：'+esc(r.rejectReason):'')+'</div>'+(r.status==='待核准'?'<button class="btn sec" style="padding:8px" onclick="cancelReq(\''+esc(r.id)+'\')">取消申請</button>':'')+'</div>'}).join(''):'<div class="muted">最近沒有申請</div>'}).catch(function(e){$('mineList').innerHTML='<div class="err">'+esc(e.message)+'</div>'})}
 function cancelReq(id){if(!confirm('確定取消這筆申請？'))return;call('cancel',{id:id}).then(loadMine).catch(function(e){alert(e.message)})}
 
 /* ---------- 我的出勤 ---------- */
 function attMove(n){var p=S.attM.split('-');var d=new Date(+p[0],+p[1]-1+n,1);S.attM=ymd(d).slice(0,7);loadAtt()}
 function loadAtt(){if(!S.attM)S.attM=ymd(new Date()).slice(0,7);$('attMonth').textContent=S.attM;$('attBody').innerHTML='<tr><td colspan="4" class="muted">讀取中…</td></tr>';
- call('attendance',{month:S.attM}).then(function(r){var miss=r.days.filter(function(d){return d.missIn||d.missOut});
+ (S.attM===ymd(new Date()).slice(0,7)?got('attendance','attendance',{month:S.attM}):call('attendance',{month:S.attM})).then(function(r){var miss=r.days.filter(function(d){return d.missIn||d.missOut});
   $('attMiss').innerHTML=miss.length?'缺卡：'+miss.map(function(d){return '<a href="#" onclick="fixFor(\''+d.date+'\',\''+(d.missIn?'上班':'下班')+'\');return false">'+d.date.slice(5)+(d.missIn?' 上班':' 下班')+'</a>'}).join('、'):'';
   $('attBody').innerHTML=r.days.map(function(d){var note=[];if(d.late)note.push('<span class="miss">遲到 '+d.late+' 分</span>');if(d.early)note.push('<span class="miss">早退</span>');note=note.concat(d.leaves.map(esc),d.fixes.map(esc));if(d.holiday)note.push('休假日');
    return '<tr><td>'+d.date.slice(5)+'（'+d.wd+'）</td><td'+(d.missIn?' class="miss" onclick="fixFor(\''+d.date+'\',\'上班\')"':'')+'>'+(d.in||(d.missIn?'缺':''))+'</td><td'+(d.missOut?' class="miss" onclick="fixFor(\''+d.date+'\',\'下班\')"':'')+'>'+(d.out||(d.missOut?'缺':''))+'</td><td>'+note.join('<br>')+'</td></tr>'}).join('')||'<tr><td colspan="4" class="muted">沒有資料</td></tr>';
@@ -188,9 +189,10 @@ function loadAtt(){if(!S.attM)S.attM=ymd(new Date()).slice(0,7);$('attMonth').te
 function fixFor(d,w){$('fDate').value=d;$('fWhich').value=w;$('fTime').value=w==='上班'?'08:00':'17:00';go('fix')}
 
 /* ---------- 核准 ---------- */
-function loadApprove(){go2('approve');$('apList').innerHTML='<div class="muted">讀取中…</div>';call('pending').then(function(r){
+function loadApprove(){go2('approve');$('apList').innerHTML='<div class="muted">讀取中…</div>';got('pending','pending').then(drawApprove).catch(function(e){$('apList').innerHTML='<div class="err">'+esc(e.message)+'</div>'})}
+function drawApprove(r){
  $('apList').innerHTML=r.pending.length?r.pending.map(function(x){return '<div class="it" onclick="openReq(\''+esc(x.id)+'\')"><b>'+esc(x.name)+'</b>　'+esc(x.type)+tag(x.status)+'<div>'+reqLine(x)+'</div><div class="muted">送出 '+esc(x.sent)+'　點開查看原因、證明</div></div>'}).join(''):'<div class="muted">目前沒有待核准的申請</div>';
- $('apRecent').innerHTML=r.recent.length?r.recent.map(function(x){return '<div class="it"><b>'+esc(x.name)+'</b>　'+esc(x.type)+tag(x.status)+'<div>'+reqLine(x)+'</div><div class="muted">'+(x.by?'已由 '+esc(x.by)+' 處理（'+esc(x.at)+'）':'')+'</div></div>'}).join(''):'<div class="muted">最近兩週沒有</div>'}).catch(function(e){$('apList').innerHTML='<div class="err">'+esc(e.message)+'</div>'})}
+ $('apRecent').innerHTML=r.recent.length?r.recent.map(function(x){return '<div class="it"><b>'+esc(x.name)+'</b>　'+esc(x.type)+tag(x.status)+'<div>'+reqLine(x)+'</div><div class="muted">'+(x.by?'已由 '+esc(x.by)+' 處理（'+esc(x.at)+'）':'')+'</div></div>'}).join(''):'<div class="muted">最近兩週沒有</div>'}
 function go2(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});$('title').textContent=TITLES[v];$('homeBtn').style.display=''}
 function openReq(id){S.cur=id;$('dErr').textContent='';$('dReason').value='';$('dTitle').textContent='讀取中…';$('dBody').innerHTML='';go2('detail');
  call('detail',{id:id}).then(function(r){$('dTitle').textContent=r.name+'　'+r.type;
@@ -198,7 +200,7 @@ function openReq(id){S.cur=id;$('dErr').textContent='';$('dReason').value='';$('
   if(r.proofImage)h+='<label>就醫證明（核准或退回後就刪除）</label><img class="proof" src="'+r.proofImage+'">';else if(r.proof)h+='<div class="muted">'+esc(r.proof)+'</div>';
   if(r.status!=='待核准')h+='<div class="err">這筆已由 '+esc(r.by)+' 處理（'+esc(r.status)+'）</div>';$('dBody').innerHTML=h}).catch(function(e){$('dErr').textContent=e.message})}
 function decide(ok){var why=$('dReason').value;if(!ok&&!why.trim()){$('dErr').textContent='退回請寫理由';return}$('dErr').textContent='處理中…';
- call('decide',{id:S.cur,approve:ok,reason:why}).then(function(r){$('dErr').textContent='';alert(r.message);if(S.me.pending)S.me.pending--;loadApprove()}).catch(function(e){$('dErr').textContent=e.message})}
+ call('decide',{id:S.cur,approve:ok,reason:why}).then(function(r){$('dErr').textContent='';if(r.list){S.pre.pending=r.list;S.me.pending=r.list.pending.length}loadApprove();setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('dErr').textContent=e.message})}
 
 /* ---------- 管理 ---------- */
 function loadAdmin(){$('adErr').textContent='';call('adminGet').then(function(r){S.admin=r;$('adTest').textContent=r.test?'測試中，到 '+r.test+' 自動關閉':'目前沒有開測試模式';
@@ -215,7 +217,7 @@ function bindQr(no){$('adQr').innerHTML='';$('adQrNote').textContent='產生中�
  $('adQrNote').textContent='請 '+r.name+' 用自己的手機掃描（LINE 掃描或相機都可以）。'+r.expires+' 前有效，只能用一次。'}).catch(function(e){$('adQrNote').textContent=e.message})}
 function unbind(no){if(!confirm('確定解除工號 '+no+' 的 LINE 綁定？'))return;call('unbind',{no:no}).then(loadAdmin).catch(function(e){$('adErr').textContent=e.message})}
 function exportCsv(){$('adExp').textContent='匯出中…';call('exportCsv',{month:$('adMonth').value}).then(function(r){$('adExp').innerHTML='已存到雲端硬碟（'+r.rows+' 筆）：<a href="'+esc(r.url)+'" target="_blank">開啟</a>'}).catch(function(e){$('adExp').textContent=e.message})}
-function loadNotice(){$('noticeText').textContent='讀取中…';call('notice').then(function(r){$('noticeText').textContent=r.text}).catch(function(e){$('noticeText').textContent=e.message})}
+function loadNotice(){$('noticeText').textContent='讀取中…';got('notice','notice').then(function(r){$('noticeText').textContent=r.text}).catch(function(e){$('noticeText').textContent=e.message})}
 
 /* ---------- LIFF 試驗 ---------- */
 var T={};function stepRow(k,v,good){T[k]=v;$('testSteps').innerHTML+='<div class="step"><b>'+esc(k)+'</b><span class="'+(good===true?'ok':good===false?'err':'muted')+'">'+esc(v)+'</span></div>'}
