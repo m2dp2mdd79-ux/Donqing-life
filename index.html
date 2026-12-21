@@ -89,11 +89,18 @@ img.proof{max-width:100%;border-radius:10px;border:1px solid var(--line)}
 
 <div class="view" id="v-approve"><div class="card"><h2>待核准</h2><div class="list" id="apList"></div></div><div class="card"><h2>最近處理</h2><div class="list" id="apRecent"></div></div></div>
 <div class="view" id="v-detail"><div class="card"><h2 id="dTitle"></h2><div id="dBody"></div>
-<button class="btn" onclick="decide(true)">核准</button><label>退回理由</label><input id="dReason" placeholder="退回才要填"><button class="btn red" onclick="decide(false)">退回</button>
+<div id="dNormal"><button class="btn" onclick="decide(true)">核准</button><label>退回理由</label><input id="dReason" placeholder="退回才要填"><button class="btn red" onclick="decide(false)">退回</button></div>
+<div id="dOt" style="display:none"><button class="btn" onclick="decide(true)">算加班</button><label>不算的原因</label><select id="dNot" onchange="$('dOther').style.display=this.value==='其他'?'block':'none'"><option value="">請選…</option><option>個人因素留下</option><option>等人接送</option><option>忘記打下班卡（實際已下班）</option><option>其他</option></select>
+<input id="dOther" placeholder="選「其他」請寫原因" style="display:none;margin-top:8px"><button class="btn red" onclick="decide(false)">不算</button></div>
 <button class="btn sec" onclick="loadApprove()">返回</button><div class="err" id="dErr"></div></div></div>
+
+<div class="view" id="v-choice"><div class="card"><h2>加班費／補休</h2><div class="muted">每筆加班自己選；沒選＝加班費。補休可累積到特休週年，沒休完自動轉加班費。</div><div class="list" id="chOt"></div></div>
+<div class="card"><h2>颱風假</h2><div class="muted">選「颱風假（不支薪）」或「用特休（照常領薪）」；沒選＝颱風假（不支薪）。</div><div class="list" id="chTy"></div></div><div class="err" id="chErr"></div></div>
 
 <div class="view" id="v-admin">
 <div class="card"><h2>測試模式</h2><div class="muted" id="adTest"></div><div class="row"><button class="btn" onclick="setTest(true)">開啟 2 小時</button><button class="btn sec" onclick="setTest(false)">關閉</button></div></div>
+<div class="card"><h2>🌀 宣布颱風假</h2><div class="row"><div><label>日期</label><input type="date" id="tyDate"></div><div><label>站別</label><select id="tySite"><option>兩站</option><option>東慶</option><option>久順</option></select></div><div><label>時段</label><select id="tyPart"><option>全天</option><option>下午</option></select></div></div>
+<button class="btn" onclick="typhoon()">宣布並通知員工</button><div class="muted">按下後立刻推播給該站已綁定的員工，請他們選「颱風假（不支薪）」或「用特休」。還沒人選擇前可以撤銷。</div><div class="list" id="tyList" style="margin-top:8px"></div><div class="err" id="tyErr"></div></div>
 <div class="card"><h2>打卡點</h2><div id="adPoints"></div><div class="muted">站在店中間按「用現在位置」，會連抓 5 次取平均。範圍 50～100 公尺。</div></div>
 <div class="card"><h2>員工綁定</h2><div class="list" id="adEmps"></div><div class="qr" id="adQr"></div><div class="muted" id="adQrNote" style="text-align:center"></div></div>
 <div class="card"><h2>匯出打卡紀錄（CSV）</h2><input type="month" id="adMonth"><button class="btn" onclick="exportCsv()">匯出到雲端硬碟</button><div id="adExp" class="muted"></div></div>
@@ -107,9 +114,9 @@ var S={token:'',me:null,params:{},attM:'',cur:null,pos:null,pre:{}};
 function got(name,action,data){var v=S.pre[name];if(v){delete S.pre[name];return Promise.resolve(v)}return call(action,data)}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var TITLES={home:'員工專區',punch:'打卡',leave:'請假申請',fix:'補打卡',att:'我的出勤',mine:'我的申請',approve:'待核准',detail:'審核',admin:'管理',notice:'請假須知',bind:'員工綁定',test:'LIFF 試驗'};
+var TITLES={home:'員工專區',punch:'打卡',leave:'請假申請',fix:'補打卡',att:'我的出勤',mine:'我的申請',approve:'待核准',detail:'審核',admin:'管理',notice:'請假須知',bind:'員工綁定',test:'LIFF 試驗',choice:'加班／颱風假選擇'};
 function go(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});$('title').textContent=TITLES[v]||'東慶員工專區';$('homeBtn').style.display=(S.me&&v!=='home')?'':'none';window.scrollTo(0,0);
- if(v==='punch')showToday();if(v==='att')loadAtt();if(v==='mine')loadMine();if(v==='approve')loadApprove();if(v==='admin')loadAdmin();if(v==='notice')loadNotice();if(v==='home')drawHome()}
+ if(v==='punch')showToday();if(v==='att')loadAtt();if(v==='mine')loadMine();if(v==='approve')loadApprove();if(v==='admin')loadAdmin();if(v==='notice')loadNotice();if(v==='choice')loadChoice();if(v==='home')drawHome()}
 function call(action,data){
  if(window.google&&google.script&&google.script.run){return new Promise(function(ok,no){google.script.run.withSuccessHandler(function(r){r&&r.ok?ok(r.data):no(new Error(r&&r.error||'系統錯誤'))}).withFailureHandler(no).liffRpc(action,S.token,data||{})})}
  return fetch(CFG.exec,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({liff:action,idToken:S.token,data:data||{}})}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error||'系統錯誤');return r.data})}
@@ -133,13 +140,13 @@ function start(){S.params=readParams();
   if(S.params.bind)return bindStart(S.params.bind);
   return loadMe(S.params.p).then(function(){route(S.params.p||'home')})
  }).catch(fail)}
-function loadMe(p){var also={approve:'pending',mine:'mine',att:'attendance',notice:'notice'}[p]||'';return call('me',{also:also}).then(function(r){S.me=r.emp?r:null;if(r.extra&&also)S.pre[also]=r.extra;
+function loadMe(p){var also={approve:'pending',mine:'mine',att:'attendance',notice:'notice',choice:'choices'}[p]||'';return call('me',{also:also}).then(function(r){S.me=r.emp?r:null;if(r.extra&&also)S.pre[also]=r.extra;
  if(!r.emp){throw new Error(r.waiting?'綁定申請已送出，等經理核准後就可以使用。':'您還不是已綁定的員工。\n請在店內掃經理提供的「員工綁定」QR Code。')}
  $('testBanner').classList.toggle('on',!!r.test);if(r.test)$('testBanner').textContent='⚠️ 測試中，不計出勤（到 '+r.test+'）';
  fillForms();return r})}
-function route(p){var ok={home:1,punch:1,leave:1,fix:1,att:1,mine:1,approve:1,admin:1,notice:1};go(ok[p]?p:'home')}
+function route(p){var ok={home:1,punch:1,leave:1,fix:1,att:1,mine:1,approve:1,admin:1,notice:1,choice:1};go(ok[p]?p:'home')}
 function drawHome(){var m=S.me;if(!m)return;$('homeHello').innerHTML='<b>'+esc(m.emp.name)+'</b>　<span class="muted">工號 '+esc(m.emp.no)+(m.trial?'　（試用中，出勤以 Apollo 為準）':'')+'</span>';
- var b=[['punch','📍 打卡<br><small style="font-weight:400">'+(m.today.in?'上班 '+m.today.in+(m.today.out?'／下班 '+m.today.out:'')+'，再按更新下班':'今天還沒打卡')+'</small>','wide'],['leave','請假申請'],['fix','補打卡'],['att','我的出勤'],['mine','我的申請']];
+ var b=[['punch','📍 打卡<br><small style="font-weight:400">'+(m.today.in?'上班 '+m.today.in+(m.today.out?'／下班 '+m.today.out:'')+'，再按更新下班':'今天還沒打卡')+'</small>','wide'],['leave','請假申請'],['fix','補打卡'],['att','我的出勤'],['mine','我的申請'],['choice','加班／颱風假選擇']];
  if(m.approver)b.push(['approve','待核准'+(m.pending?' ('+m.pending+')':'')]);if(m.admin)b.push(['admin','管理']);b.push(['notice','請假須知']);
  $('homeMenu').innerHTML=b.map(function(x){return '<button class="'+(x[2]||'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
 function fillForms(){var t=new Date();['lDate','fDate'].forEach(function(i){if(!$(i).value)$(i).value=ymd(t)});
@@ -173,9 +180,9 @@ function sendLeave(){var d={type:'請假',leaveType:$('lType').value,date:$('lDa
 function sendFix(){var d={type:'補打卡',date:$('fDate').value,which:$('fWhich').value,time:$('fTime').value,reason:$('fReason').value};$('fErr').textContent='送出中…';
  call('submit',d).then(function(r){$('fErr').textContent='';$('fReason').value='';if(r.mine)S.pre.mine=r.mine;go('mine');setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('fErr').textContent=e.message})}
 function tag(st){return '<span class="tag '+(st==='待核准'?'p':st==='已核准'?'y':'n')+'">'+esc(st)+'</span>'}
-function reqLine(r){return r.type==='請假'?esc(r.leaveType)+'　'+esc(r.date)+'　'+esc(r.start)+'～'+esc(r.end)+'（'+esc(r.hours)+' 小時）'+(r.proof?'　'+esc(r.proof):''):(r.type==='補打卡'?'補'+esc(r.which)+'　'+esc(r.date)+' '+esc(r.time):'員工綁定')}
+function reqLine(r){if(r.type==='加班確認')return '加班確認　'+esc(r.date)+'　'+esc(r.start)+'～'+esc(r.end)+'（'+esc(r.hours)+' 小時）'+(r.reason?'　'+esc(r.reason):'')+(r.notReason?'　不算：'+esc(r.notReason):'');return r.type==='請假'?esc(r.leaveType)+'　'+esc(r.date)+'　'+esc(r.start)+'～'+esc(r.end)+'（'+esc(r.hours)+' 小時）'+(r.proof?'　'+esc(r.proof):''):(r.type==='補打卡'?'補'+esc(r.which)+'　'+esc(r.date)+' '+esc(r.time):'員工綁定')}
 function loadMine(){$('mineList').innerHTML='<div class="muted">讀取中…</div>';got('mine','mine').then(function(l){
- $('mineList').innerHTML=l.length?l.map(function(r){return '<div class="it"><b>'+esc(r.type)+'</b>'+tag(r.status)+'<div>'+reqLine(r)+'</div><div class="muted">'+esc(r.reason)+(r.by?'　處理：'+esc(r.by):'')+(r.rejectReason?'　理由：'+esc(r.rejectReason):'')+'</div>'+(r.status==='待核准'?'<button class="btn sec" style="padding:8px" onclick="cancelReq(\''+esc(r.id)+'\')">取消申請</button>':'')+'</div>'}).join(''):'<div class="muted">最近沒有申請</div>'}).catch(function(e){$('mineList').innerHTML='<div class="err">'+esc(e.message)+'</div>'})}
+ $('mineList').innerHTML=l.length?l.map(function(r){return '<div class="it"><b>'+esc(r.type)+'</b>'+tag(r.status)+'<div>'+reqLine(r)+'</div><div class="muted">'+esc(r.reason)+(r.by?'　處理：'+esc(r.by):'')+(r.rejectReason?'　理由：'+esc(r.rejectReason):'')+'</div>'+(r.status==='待核准'&&r.type!=='加班確認'?'<button class="btn sec" style="padding:8px" onclick="cancelReq(\''+esc(r.id)+'\')">取消申請</button>':'')+'</div>'}).join(''):'<div class="muted">最近沒有申請</div>'}).catch(function(e){$('mineList').innerHTML='<div class="err">'+esc(e.message)+'</div>'})}
 function cancelReq(id){if(!confirm('確定取消這筆申請？'))return;call('cancel',{id:id}).then(loadMine).catch(function(e){alert(e.message)})}
 
 /* ---------- 我的出勤 ---------- */
@@ -194,16 +201,17 @@ function drawApprove(r){
  $('apList').innerHTML=r.pending.length?r.pending.map(function(x){return '<div class="it" onclick="openReq(\''+esc(x.id)+'\')"><b>'+esc(x.name)+'</b>　'+esc(x.type)+tag(x.status)+'<div>'+reqLine(x)+'</div><div class="muted">送出 '+esc(x.sent)+'　點開查看原因、證明</div></div>'}).join(''):'<div class="muted">目前沒有待核准的申請</div>';
  $('apRecent').innerHTML=r.recent.length?r.recent.map(function(x){return '<div class="it"><b>'+esc(x.name)+'</b>　'+esc(x.type)+tag(x.status)+'<div>'+reqLine(x)+'</div><div class="muted">'+(x.by?'已由 '+esc(x.by)+' 處理（'+esc(x.at)+'）':'')+'</div></div>'}).join(''):'<div class="muted">最近兩週沒有</div>'}
 function go2(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});$('title').textContent=TITLES[v];$('homeBtn').style.display=''}
-function openReq(id){S.cur=id;$('dErr').textContent='';$('dReason').value='';$('dTitle').textContent='讀取中…';$('dBody').innerHTML='';go2('detail');
- call('detail',{id:id}).then(function(r){$('dTitle').textContent=r.name+'　'+r.type;
-  var h='<div>'+reqLine(r)+'</div>'+(r.reason?'<label>原因</label><div>'+esc(r.reason)+'</div>':'')+(r.consent?'<label>個資告知同意</label><div>'+esc(r.consent)+'</div>':'');
+function openReq(id){S.cur=id;$('dErr').textContent='';$('dReason').value='';$('dNot').value='';$('dOther').value='';$('dOther').style.display='none';$('dTitle').textContent='讀取中…';$('dBody').innerHTML='';go2('detail');
+ call('detail',{id:id}).then(function(r){$('dTitle').textContent=r.name+'　'+r.type;S.curType=r.type;$('dOt').style.display=r.type==='加班確認'?'':'none';$('dNormal').style.display=r.type==='加班確認'?'none':'';
+  var h='<div>'+reqLine(r)+'</div>'+(r.reason&&r.type!=='加班確認'?'<label>原因</label><div>'+esc(r.reason)+'</div>':'')+(r.consent?'<label>個資告知同意</label><div>'+esc(r.consent)+'</div>':'');
   if(r.proofImage)h+='<label>就醫證明（核准或退回後就刪除）</label><img class="proof" src="'+r.proofImage+'">';else if(r.proof)h+='<div class="muted">'+esc(r.proof)+'</div>';
   if(r.status!=='待核准')h+='<div class="err">這筆已由 '+esc(r.by)+' 處理（'+esc(r.status)+'）</div>';$('dBody').innerHTML=h}).catch(function(e){$('dErr').textContent=e.message})}
-function decide(ok){var why=$('dReason').value;if(!ok&&!why.trim()){$('dErr').textContent='退回請寫理由';return}$('dErr').textContent='處理中…';
- call('decide',{id:S.cur,approve:ok,reason:why}).then(function(r){$('dErr').textContent='';if(r.list){S.pre.pending=r.list;S.me.pending=r.list.pending.length}loadApprove();setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('dErr').textContent=e.message})}
+function decide(ok){var ot=S.curType==='加班確認',why=ot?$('dOther').value:$('dReason').value,nr=$('dNot').value;
+ if(!ok&&ot&&!nr){$('dErr').textContent='請選不算的原因';return}if(!ok&&(!ot||nr==='其他')&&!why.trim()){$('dErr').textContent=ot?'選「其他」請寫原因':'退回請寫理由';return}$('dErr').textContent='處理中…';
+ call('decide',{id:S.cur,approve:ok,reason:why,notReason:nr}).then(function(r){$('dErr').textContent='';if(r.list){S.pre.pending=r.list;S.me.pending=r.list.pending.length}loadApprove();setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('dErr').textContent=e.message})}
 
 /* ---------- 管理 ---------- */
-function loadAdmin(){$('adErr').textContent='';call('adminGet').then(function(r){S.admin=r;$('adTest').textContent=r.test?'測試中，到 '+r.test+' 自動關閉':'目前沒有開測試模式';
+function loadAdmin(){$('adErr').textContent='';call('adminGet').then(function(r){S.admin=r;drawTyphoons(r.typhoons||[]);if(!$('tyDate').value){var t=new Date();t.setDate(t.getDate()+1);$('tyDate').value=ymd(t)}$('adTest').textContent=r.test?'測試中，到 '+r.test+' 自動關閉':'目前沒有開測試模式';
  $('adPoints').innerHTML=r.points.map(function(p,i){return '<div style="border-bottom:1px solid var(--line);padding:8px 0"><b>'+esc(p.name)+'</b><div class="row"><input id="pLat'+i+'" placeholder="緯度" value="'+esc(p.lat)+'"><input id="pLng'+i+'" placeholder="經度" value="'+esc(p.lng)+'"><input id="pR'+i+'" type="number" min="50" max="100" value="'+esc(p.range)+'" style="max-width:80px"></div><div class="row"><button class="btn sec" onclick="here('+i+')">用現在位置</button><button class="btn" onclick="savePoint('+i+')">儲存</button></div></div>'}).join('');
  $('adEmps').innerHTML=r.employees.map(function(x){return '<div class="it"><b>'+esc(x.name)+'</b>　<span class="muted">'+esc(x.no)+'　'+esc(x.role)+'</span>'+'<span class="tag '+(x.bind==='已綁定'?'y':x.bind==='待核准'?'p':'')+'">'+esc(x.bind)+'</span><div class="row"><button class="btn sec" style="padding:8px" onclick="bindQr(\''+esc(x.no)+'\')">產生綁定 QR</button>'+(x.bind==='已綁定'||x.bind==='待核准'?'<button class="btn red" style="padding:8px" onclick="unbind(\''+esc(x.no)+'\')">解除綁定</button>':'')+'</div></div>'}).join('')||'<div class="muted">「員工」分頁還沒有資料</div>';
  if(!$('adMonth').value){var d=new Date();d.setDate(1);$('adMonth').value=ymd(d).slice(0,7)}}).catch(function(e){$('adErr').textContent=e.message})}
@@ -217,6 +225,18 @@ function bindQr(no){$('adQr').innerHTML='';$('adQrNote').textContent='產生中�
  $('adQrNote').textContent='請 '+r.name+' 用自己的手機掃描（LINE 掃描或相機都可以）。'+r.expires+' 前有效，只能用一次。'}).catch(function(e){$('adQrNote').textContent=e.message})}
 function unbind(no){if(!confirm('確定解除工號 '+no+' 的 LINE 綁定？'))return;call('unbind',{no:no}).then(loadAdmin).catch(function(e){$('adErr').textContent=e.message})}
 function exportCsv(){$('adExp').textContent='匯出中…';call('exportCsv',{month:$('adMonth').value}).then(function(r){$('adExp').innerHTML='已存到雲端硬碟（'+r.rows+' 筆）：<a href="'+esc(r.url)+'" target="_blank">開啟</a>'}).catch(function(e){$('adExp').textContent=e.message})}
+function drawTyphoons(l){$('tyList').innerHTML=l.length?l.map(function(x){return '<div class="it"><b>'+esc(x.date)+'</b>　'+esc(x.site)+'　'+esc(x.part)+(x.cancelled?'<span class="tag n">已撤銷</span>':'')+'<div class="muted">'+esc(x.by)+' 宣布（'+esc(x.at)+'）'+(x.chosen?'　已有員工選擇':'')+'</div>'+(!x.cancelled&&!x.chosen?'<button class="btn sec" style="padding:8px" onclick="typhoonCancel(\''+esc(x.id)+'\')">撤銷</button>':'')+'</div>'}).join(''):'<div class="muted">最近沒有宣布</div>'}
+function typhoon(){var d={date:$('tyDate').value,site:$('tySite').value,part:$('tyPart').value};if(!confirm('確定宣布 '+d.date+' '+d.site+' '+d.part+' 颱風假，並通知員工？'))return;$('tyErr').textContent='送出中…';
+ call('typhoon',d).then(function(r){$('tyErr').innerHTML='<span class="ok">'+esc(r.message)+'</span>';drawTyphoons(r.list)}).catch(function(e){$('tyErr').textContent=e.message})}
+function typhoonCancel(id){if(!confirm('確定撤銷這天的颱風假？會通知已收到的員工。'))return;$('tyErr').textContent='處理中…';call('typhoonCancel',{id:id}).then(function(r){$('tyErr').innerHTML='<span class="ok">'+esc(r.message)+'</span>';drawTyphoons(r.list)}).catch(function(e){$('tyErr').textContent=e.message})}
+
+/* ---------- 加班費／補休、颱風假選擇 ---------- */
+function chBtns(kind,x,opts){return '<div class="row">'+opts.map(function(o){var on=(x.choice||opts[0][2])===o[0];return '<button class="btn '+(on?'':'sec')+'" style="padding:8px;margin-top:8px"'+(x.open?'':' disabled')+' onclick="choose(\''+kind+'\',\''+esc(x.refId)+'\',\''+o[0]+'\')">'+(on?'✓ ':'')+o[1]+'</button>'}).join('')+'</div>'+(x.choice?'':'<div class="muted">還沒選（目前算'+opts[0][1].replace(/（.*）/,'')+'）</div>')+(x.open?'':'<div class="muted">這個月已送審，不能再改</div>')}
+function drawChoice(r){
+ $('chOt').innerHTML=r.overtime.length?r.overtime.map(function(x){return '<div class="it"><b>'+esc(x.date)+'</b>　'+esc(x.from)+'～'+esc(x.to)+'（'+esc(x.hours)+' 小時）<div class="muted">'+esc(x.reason)+'</div>'+chBtns('加班費補休',x,[['加班費','加班費','加班費'],['補休','補休']])+'</div>'}).join(''):'<div class="muted">最近沒有確認算的加班</div>';
+ $('chTy').innerHTML=r.typhoon.length?r.typhoon.map(function(x){return '<div class="it"><b>'+esc(x.date)+'</b>　'+(x.part==='下午'?'下午':'全天')+'颱風假'+chBtns('颱風假',x,[['颱風假','颱風假（不支薪）','颱風假'],['用特休','用特休（照常領薪）']])+'</div>'}).join(''):'<div class="muted">最近沒有颱風假</div>'}
+function loadChoice(){$('chErr').textContent='';$('chOt').innerHTML='<div class="muted">讀取中…</div>';$('chTy').innerHTML='';got('choices','choices').then(drawChoice).catch(function(e){$('chErr').textContent=e.message})}
+function choose(kind,ref,c){$('chErr').textContent='儲存中…';call('choose',{kind:kind,refId:ref,choice:c}).then(function(r){$('chErr').innerHTML='<span class="ok">'+esc(r.message)+'</span>';drawChoice(r.list)}).catch(function(e){$('chErr').textContent=e.message})}
 function loadNotice(){$('noticeText').textContent='讀取中…';got('notice','notice').then(function(r){$('noticeText').textContent=r.text}).catch(function(e){$('noticeText').textContent=e.message})}
 
 /* ---------- LIFF 試驗 ---------- */
