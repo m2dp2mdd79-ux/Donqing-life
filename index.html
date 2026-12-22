@@ -97,7 +97,7 @@ img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 <div class="card today"><div>今天上班<b id="tIn">--:--</b></div><div>今天下班<b id="tOut">--:--</b></div></div>
 <div class="hint" id="punchMsg">下班時再按一次「打卡」。之後每按一次都會更新下班時間，以最後一次為準。</div></div>
 
-<div class="view" id="v-leave"><div class="tip" id="noticeLink" style="display:none"><a href="#" style="font-weight:700;color:var(--navy)" onclick="go('notice');return false">請假須知：哪些假不扣全勤 ›</a></div><div class="card">
+<div class="view" id="v-leave"><div class="tip" id="balTip" style="display:none"></div><div class="tip" id="noticeLink" style="display:none"><a href="#" style="font-weight:700;color:var(--navy)" onclick="go('notice');return false">請假須知：哪些假不扣全勤 ›</a></div><div class="card">
 <label style="margin-top:0">假別</label><div class="chips c3" id="lTypeChips"></div><select id="lType" style="position:absolute;left:-9999px" onchange="$('proofBox').style.display=this.value==='病假'?'block':'none';syncChips('lTypeChips',this.value)"></select>
 <label>日期（一天一筆，請好幾天請分天送出）</label><input type="date" id="lDate">
 <label>時段</label><div class="chips" id="lSpan"></div>
@@ -132,7 +132,23 @@ img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 <div class="view" id="v-choice"><div class="card"><h2>加班費／補休</h2><div class="muted">每筆加班自己選；沒選＝加班費。補休可累積到特休週年，沒休完自動轉加班費。</div><div class="list" id="chOt"></div></div>
 <div class="card"><h2>颱風假</h2><div class="muted">選「颱風假（不支薪）」或「用特休（照常領薪）」；沒選＝颱風假（不支薪）。</div><div class="list" id="chTy"></div></div><div class="err" id="chErr"></div></div>
 
+<div class="view" id="v-ov"><div class="chips c2" id="ovTabs" style="margin-bottom:10px"><button class="chip" data-v="today" onclick="ovMode(\'today\')">今天</button><button class="chip" data-v="month" onclick="ovMode(\'month\')">本月</button></div>
+<div class="chips" id="ovSite" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px"><button class="chip" data-v="全部" onclick="ovSite(\'全部\')">全部</button><button class="chip" data-v="東慶" onclick="ovSite(\'東慶\')">東慶</button><button class="chip" data-v="久順" onclick="ovSite(\'久順\')">久順</button></div>
+<div class="mon" id="ovMon" style="display:none"><button aria-label="上個月" onclick="ovMove(-1)">‹</button><h2 id="ovMonth"></h2><button aria-label="下個月" onclick="ovMove(1)">›</button></div>
+<div class="tip" id="ovTrial" style="display:none">試用期間（116/03 以前）出勤以 Apollo 為準，這裡只看得到用 LINE 或櫃台電腦打卡的人。LINE 只留最近約兩個月，更早的請看新系統月結出勤表。</div>
+<div id="ovBody"><div class="muted">讀取中…</div></div><div class="err" id="ovErr"></div></div>
+
+<div class="view" id="v-ove"><div class="mon"><button aria-label="上個月" onclick="oveMove(-1)">‹</button><h2 id="oveMonth"></h2><button aria-label="下個月" onclick="oveMove(1)">›</button></div>
+<div class="sum" id="oveSum"></div><div class="card"><table><thead><tr><th>日期</th><th>上班</th><th>下班</th><th>備註</th></tr></thead><tbody id="oveBody"></tbody></table></div>
+<div class="card" id="oveAbn" style="display:none"></div><button class="btn sec" onclick="go(\'ov\')">返回全員出勤</button><div class="err" id="oveErr"></div></div>
+
+<div class="view" id="v-ovr"><div class="card"><div class="row"><div><label style="margin-top:0">狀態</label><select id="ovrStatus" onchange="drawOvr()"><option value="">全部</option><option>待核准</option><option>已核准</option><option>已退回</option><option>已取消</option></select></div>
+<div id="ovrTypeBox"><label style="margin-top:0">類別</label><select id="ovrType" onchange="drawOvr()"><option value="">全部</option><option>請假</option><option>補打卡</option><option>加班確認</option></select></div></div>
+<label>員工</label><select id="ovrEmp" onchange="drawOvr()"><option value="">全部</option></select></div>
+<div class="card"><div class="muted" id="ovrNote">本月、上個月的紀錄。</div><div class="list" id="ovrList"><div class="muted">讀取中…</div></div></div><div class="err" id="ovrErr"></div></div>
+
 <div class="view" id="v-admin">
+<div class="row" style="margin-bottom:14px"><button class="btn" style="margin-top:0" onclick="go(\'ov\')">全員出勤</button><button class="btn" style="margin-top:0" onclick="go(\'ovr\')">請假紀錄</button></div>
 <div class="card"><h2>測試模式</h2><div class="muted" id="adTest"></div><div class="row"><button class="btn sm" onclick="setTest(true)">開啟 2 小時</button><button class="btn sec sm" onclick="setTest(false)">關閉</button></div></div>
 <div class="card"><h2>🌀 宣布颱風假</h2><label>日期</label><input type="date" id="tyDate"><div class="row"><div><label>站別</label><select id="tySite"><option>兩站</option><option>東慶</option><option>久順</option></select></div><div><label>時段</label><select id="tyPart"><option>全天</option><option>下午</option></select></div></div>
 <button class="btn" onclick="typhoon()">宣布並通知員工</button><div class="muted">按下後立刻推播給該站已綁定的員工，請他們選「颱風假（不支薪）」或「用特休」。還沒人選擇前可以撤銷。</div><div class="list" id="tyList" style="margin-top:8px"></div><div class="err" id="tyErr"></div></div>
@@ -149,9 +165,9 @@ var S={token:'',me:null,params:{},attM:'',cur:null,pos:null,pre:{}};
 function got(name,action,data){var v=S.pre[name];if(v){delete S.pre[name];return Promise.resolve(v)}return call(action,data)}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var TITLES={home:'員工專區',punch:'打卡',leave:'請假申請',fix:'補打卡',att:'我的出勤',mine:'我的申請',approve:'待核准',detail:'審核',admin:'管理',notice:'請假須知',bind:'員工綁定',test:'LIFF 試驗',choice:'加班／颱風假選擇'};
+var TITLES={home:'員工專區',punch:'打卡',leave:'請假申請',fix:'補打卡',att:'我的出勤',mine:'我的申請',approve:'待核准',detail:'審核',admin:'管理',notice:'請假須知',bind:'員工綁定',test:'LIFF 試驗',choice:'加班／颱風假選擇',ov:'全員出勤',ove:'個人出勤',ovr:'請假紀錄'};
 function go(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});$('title').textContent=TITLES[v]||'東慶員工專區';$('homeBtn').style.display=(S.me&&v!=='home')?'':'none';window.scrollTo(0,0);
- if(v==='punch')showToday();if(v==='att')loadAtt();if(v==='mine')loadMine();if(v==='approve')loadApprove();if(v==='admin')loadAdmin();if(v==='notice')loadNotice();if(v==='choice')loadChoice();if(v==='home')drawHome()}
+ if(v==='punch')showToday();if(v==='att')loadAtt();if(v==='mine')loadMine();if(v==='approve')loadApprove();if(v==='admin')loadAdmin();if(v==='notice')loadNotice();if(v==='choice')loadChoice();if(v==='ov')loadOv();if(v==='ovr')loadOvr();if(v==='leave')drawBal();if(v==='home')drawHome()}
 function call(action,data){
  if(window.google&&google.script&&google.script.run){return new Promise(function(ok,no){google.script.run.withSuccessHandler(function(r){r&&r.ok?ok(r.data):no(new Error(r&&r.error||'系統錯誤'))}).withFailureHandler(no).liffRpc(action,S.token,data||{})})}
  return fetch(CFG.exec,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({liff:action,idToken:S.token,data:data||{}})}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error||'系統錯誤');return r.data})}
@@ -162,7 +178,7 @@ function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+
 function fail(e){$('loadMsg').textContent='';$('loadErr').textContent=(e&&e.message)||String(e);go('loading')}
 
 /* ---------- 啟動 ---------- */
-var GAS=!!(window.google&&google.script&&google.script.run);
+var GAS=!!(window.google&&google.script&&google.script.run);S.ov={mode:'today',site:'全部',month:''};
 function withTimeout(p,ms,msg){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error(msg))},ms)})])}
 function start(){S.params=readParams();
  if(S.params.p==='test'){go('test');runTest();return}
@@ -179,8 +195,14 @@ function loadMe(p){var also={approve:'pending',mine:'mine',att:'attendance',noti
  if(!r.emp){throw new Error(r.waiting?'綁定申請已送出，等經理核准後就可以使用。':'您還不是已綁定的員工。\n請在店內掃經理提供的「員工綁定」QR Code。')}
  $('testBanner').classList.toggle('on',!!r.test);if(r.test)$('testBanner').textContent='測試中，不計出勤（到 '+r.test+'）';
  fillForms();return r})}
-function route(p){var ok={home:1,punch:1,leave:1,fix:1,att:1,mine:1,approve:1,admin:1,notice:CFG.notice?1:0,choice:1};go(ok[p]?p:'home')}
-function drawHome(){var m=S.me;if(!m)return;$('homeHello').innerHTML='<b>'+esc(m.emp.name)+'</b>　<span class="muted">工號 '+esc(m.emp.no)+(m.trial?'　（試用中，出勤以 Apollo 為準）':'')+'</span>';
+function route(p){if(S.me&&S.me.director){if(p==='ovm'){S.ov.mode='month';p='ov'}go({ov:1,ovr:1}[p]?p:'home');return}
+ if(p==='ovm'){S.ov.mode='month';p='ov'}
+ var ok={home:1,punch:1,leave:1,fix:1,att:1,mine:1,approve:1,admin:1,notice:CFG.notice?1:0,choice:1,ov:1,ovr:1};go(ok[p]?p:'home');
+ if(p==='approve'&&S.params.id)setTimeout(function(){openReq(S.params.id)},0)}
+function drawHome(){var m=S.me;if(!m)return;
+ if(m.director){$('homeHello').innerHTML='<b>'+esc(m.emp.name)+'</b>　<span class="muted">董事（只能查看出勤）</span>';
+  $('homeMenu').innerHTML='<button class="wide" onclick="S.ov.mode=\'today\';go(\'ov\')">今天出勤</button><button onclick="S.ov.mode=\'month\';go(\'ov\')">本月出勤</button><button onclick="go(\'ovr\')">請假一覽</button>';return}
+ $('homeHello').innerHTML='<b>'+esc(m.emp.name)+'</b>　<span class="muted">工號 '+esc(m.emp.no)+(m.trial?'　（試用中，出勤以 Apollo 為準）':'')+'</span>';
  var b=[['punch','打卡<br><small style="font-weight:400;font-size:13px">'+(m.today.in?'上班 '+m.today.in+(m.today.out?'／下班 '+m.today.out:'')+'，再按更新下班':'今天還沒打卡')+'</small>','wide'],['leave','請假申請'],['fix','補打卡'],['att','我的出勤'],['mine','我的申請'],['choice','加班／颱風假選擇']];
  if(m.approver)b.push(['approve','待核准'+(m.pending?' ('+m.pending+')':''),'ap']);if(m.admin)b.push(['admin','管理']);if(CFG.notice)b.push(['notice','請假須知']);
  if((b.length-1)%2)b[b.length-1][2]=(b[b.length-1][2]||'')+' last';
@@ -248,13 +270,63 @@ function attMove(n){var p=S.attM.split('-');var d=new Date(+p[0],+p[1]-1+n,1);S.
 function loadAtt(){if(!S.attM)S.attM=ymd(new Date()).slice(0,7);var mp=S.attM.split('-');$('attMonth').textContent=(+mp[0]-1911)+' 年 '+(+mp[1])+' 月';$('attSum').innerHTML='';$('attBody').innerHTML='<tr><td colspan="4" class="muted">讀取中…</td></tr>';
  (S.attM===ymd(new Date()).slice(0,7)?got('attendance','attendance',{month:S.attM}):call('attendance',{month:S.attM})).then(function(r){var miss=r.days.filter(function(d){return d.missIn||d.missOut});
   var work=r.days.filter(function(d){return d.in||d.out}).length,lates=r.days.filter(function(d){return d.late}),lm=lates.reduce(function(a,d){return a+(+d.late||0)},0),ear=r.days.filter(function(d){return d.early}).length;
-  $('attSum').innerHTML='<div>出勤<b>'+work+' 天</b></div><div>遲到<b class="'+(lates.length?'r':'')+'">'+lates.length+' 次</b>'+(lm?'共 '+lm+' 分':'')+'</div><div>早退<b class="'+(ear?'r':'')+'">'+ear+' 次</b></div><div>缺卡<b class="'+(miss.length?'r':'')+'">'+miss.length+' 筆</b></div>';
+  $('attSum').innerHTML='<div>出勤<b>'+work+' 天</b></div><div>遲到<b class="'+(lates.length?'r':'')+'">'+lates.length+' 次</b>'+(lm?'共 '+lm+' 分':'')+'</div><div>早退<b class="'+(ear?'r':'')+'">'+ear+' 次</b></div><div>缺卡<b class="'+(miss.length?'r':'')+'">'+miss.length+' 筆</b></div>'+balTiles(r.bal);
   $('attMiss').innerHTML=miss.length?'缺卡：'+miss.map(function(d){return '<a href="#" style="color:var(--red2)" onclick="fixFor(\''+d.date+'\',\''+(d.missIn?'上班':'下班')+'\',\''+(d.in||'')+'\',\''+(d.out||'')+'\');return false">'+d.date.slice(5)+(d.missIn?' 上班':' 下班')+'</a>'}).join('、'):'';
   $('attBody').innerHTML=r.days.map(function(d){var note=[];if(d.late)note.push('<span class="pl r">遲到 '+d.late+' 分</span>');if(d.early)note.push('<span class="pl r">早退</span>');note=note.concat(d.leaves.map(function(x){return '<span class="pl b">'+esc(x)+'</span>'}),d.fixes.map(function(x){return '<span class="pl o">'+esc(x)+'</span>'}));if(d.holiday)note.push('<span class="pl g">休假日</span>');
    return '<tr><td>'+d.date.slice(5)+'（'+d.wd+'）</td><td'+(d.missIn?' class="miss" onclick="fixFor(\''+d.date+'\',\'上班\',\'\',\''+(d.out||'')+'\')"':'')+'>'+(d.in||(d.missIn?'缺':'—'))+'</td><td'+(d.missOut?' class="miss" onclick="fixFor(\''+d.date+'\',\'下班\',\''+(d.in||'')+'\',\'\')"':'')+'>'+(d.out||(d.missOut?'缺':'—'))+'</td><td>'+note.join('<br>')+'</td></tr>'}).join('')||'<tr><td colspan="4" class="muted">沒有資料</td></tr>';
-  $('attNote').textContent='每天以第一次打卡算上班、最後一次算下班。遲到：超過寬限 '+r.grace+' 分鐘才算，從表定上班時間起算；早退不寬限。點紅色「缺」可以直接補打卡。只顯示時間，不顯示金額。'}).catch(function(e){$('attBody').innerHTML='<tr><td colspan="4" class="err">'+esc(e.message)+'</td></tr>'})}
+  $('attNote').textContent=(r.bal&&r.bal.asOf?'特休、加班以會計結算為準，更新於 '+r.bal.asOf.slice(5)+'。':'')+'每天以第一次打卡算上班、最後一次算下班。遲到：超過寬限 '+r.grace+' 分鐘才算，從表定上班時間起算；早退不寬限。點紅色「缺」可以直接補打卡。只顯示時間，不顯示金額。'}).catch(function(e){$('attBody').innerHTML='<tr><td colspan="4" class="err">'+esc(e.message)+'</td></tr>'})}
 function fixFor(d,w,inT,outT){$('fDate').value=d;$('fWhich').value=w;syncChips('fWhichChips',w);$('fTime').value=w==='上班'?'08:00':'17:00';
  var t=$('fTip');t.style.display='';t.innerHTML=esc(d.slice(5).replace('-','/'))+(inT||outT?' 只有'+(inT?'上班 '+esc(inT):'下班 '+esc(outT))+'，':' ')+'<b>沒有'+esc(w)+'打卡</b>。';go('fix')}
+
+/* ---------- v30 特休、加班（新系統送來的數字，只顯示） ---------- */
+function shortRemain(t){return String(t||'').replace(/ 天 ?/,'天').replace(/ 小時/,'時')}
+function balTiles(b){if(!b)return '';var h='';if(b.ot)h+='<div>加班<b>'+b.ot.hours+' 時</b></div>';if(b.leave)h+='<div>特休剩<b style="color:var(--green2)">'+esc(shortRemain(b.leave.remainText))+'</b></div>';return h}
+function drawBal(){var b=S.me&&S.me.bal,t=$('balTip');if(!b||(!b.leave&&!b.ot)){t.style.display='none';return}
+ t.style.display='';t.innerHTML=(b.leave?'特休剩 <b>'+esc(b.leave.remainText)+'</b>'+(b.leave.end?'（到 '+esc(b.leave.end)+'）':''):'')+(b.ot?'　本月加班 <b>'+b.ot.hours+' 小時</b>'+(b.ot.comp?'　補休剩 '+b.ot.comp+' 小時':''):'')+'<div style="font-size:12px;color:var(--mute)">以會計結算為準，更新於 '+esc((b.asOf||'').slice(5))+'</div>'}
+
+/* ---------- v30 全員出勤（管理員）／出勤總覽（董事） ---------- */
+function ovMode(m){S.ov.mode=m;loadOv()}
+function ovSite(v){S.ov.site=v;loadOv()}
+function ovMove(n){var p=(S.ov.month||ymd(new Date()).slice(0,7)).split('-');S.ov.month=ymd(new Date(+p[0],+p[1]-1+n,1)).slice(0,7);loadOv()}
+function rocMonth(m){var p=m.split('-');return (+p[0]-1911)+' 年 '+(+p[1])+' 月'}
+function statusTag(s){var c={'未打卡':'n','已上班':'y','請假':'p','休假':'','未使用':''}[s];return '<span class="tag '+c+'">'+esc(s)+'</span>'}
+function loadOv(){Array.prototype.forEach.call($('ovTabs').children,function(c){c.classList.toggle('on',c.getAttribute('data-v')===S.ov.mode)});
+ Array.prototype.forEach.call($('ovSite').children,function(c){c.classList.toggle('on',c.getAttribute('data-v')===S.ov.site)});
+ $('ovMon').style.display=S.ov.mode==='month'?'':'none';$('ovErr').textContent='';$('ovBody').innerHTML='<div class="muted">讀取中…</div>';
+ call('overview',{mode:S.ov.mode,site:S.ov.site,month:S.ov.month}).then(function(r){S.ov.month=r.month;S.ovData=r;$('ovMonth').textContent=rocMonth(r.month);$('ovTrial').style.display=r.trial?'':'none';
+  if(r.mode==='today')drawOvToday(r);else drawOvMonth(r)}).catch(function(e){$('ovBody').innerHTML='';$('ovErr').textContent=e.message})}
+function drawOvToday(r){var miss=r.rows.filter(function(x){return x.status==='未打卡'}).length;
+ $('ovBody').innerHTML='<div class="muted" style="margin:0 2px 8px">'+esc(r.date)+'　'+r.rows.length+' 人'+(miss?'，<b style="color:var(--red2)">'+miss+' 人還沒打卡</b>':'')+'</div><div class="card list">'+(r.rows.length?r.rows.map(function(x,i){
+  var ab=x.abnormal&&x.abnormal.length?'<a href="#" style="color:var(--red2);font-weight:700" onclick="var d=document.getElementById(\'ab\'+'+i+');d.style.display=d.style.display?\'\':\'none\';return false">異常 '+x.abnormal.length+' 次 ›</a><div id="ab'+i+'" style="display:none" class="muted">'+x.abnormal.map(function(a){return esc(a.at.slice(11))+'　'+esc(a.result)+(a.dist!==''&&a.dist!=null?'　距'+esc(a.site)+' '+esc(a.dist)+' 公尺':'')}).join('<br>')+'</div>':'';
+  return '<div class="it" onclick="if(event.target.tagName!==\'A\')openEmp(\''+esc(x.no)+'\')"><b>'+esc(x.name)+'</b>　<span class="muted">'+esc(x.unit)+'</span>'+statusTag(x.status)+
+   '<div style="font-variant-numeric:tabular-nums">上班 '+(x.in||'—')+'　下班 '+(x.out||'—')+(x.late?'　<span class="pl r">遲到 '+x.late+' 分</span>':'')+'</div>'+
+   (x.leaves.length||x.fixes.length?'<div>'+x.leaves.map(function(l){return '<span class="pl b">'+esc(l)+'</span>'}).join(' ')+' '+x.fixes.map(function(l){return '<span class="pl o">'+esc(l)+'</span>'}).join(' ')+'</div>':'')+ab+'</div>'}).join(''):'<div class="muted">沒有員工</div>')+'</div>'}
+function drawOvMonth(r){var adm=!r.director;
+ $('ovBody').innerHTML='<div class="card list">'+(r.rows.length?r.rows.map(function(x){
+  var st=[['出勤',x.work+' 天'],['遲到',x.late+' 次'+(x.lateMin?'／'+x.lateMin+' 分':''),x.late],['早退',x.early+' 次',x.early],['缺卡',x.miss+' 筆',x.miss]];
+  if(adm){st.push(['加班',(x.otHours!=null?x.otHours:x.ot)+' 時']);st.push(['異常',x.abnormal+' 次',x.abnormal]);if(x.leaveRemain)st.push(['特休剩',shortRemain(x.leaveRemain)])}
+  return '<div class="it" onclick="openEmp(\''+esc(x.no)+'\')"><b>'+esc(x.name)+'</b>　<span class="muted">'+esc(x.unit)+(x.uses?'':'　未使用 LINE／電腦打卡')+'</span><span style="float:right;color:var(--navy)">明細 ›</span>'+
+   '<div class="sum" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 4px">'+st.map(function(s){return '<div style="box-shadow:none;background:var(--bg)">'+s[0]+'<b'+(s[2]?' class="r"':'')+' style="font-size:16px">'+esc(s[1])+'</b></div>'}).join('')+'</div>'+
+   (x.leave.length?'<div>'+x.leave.map(function(l){return '<span class="pl b">'+esc(l)+'</span>'}).join(' ')+'</div>':'')+'</div>'}).join(''):'<div class="muted">沒有員工</div>')+'</div>'+
+  (adm?'<div class="muted">加班＝確認算的時數（有新系統資料時用會計結算的數字）；異常＝打卡範圍外、定位不準的次數。</div>':'')}
+function openEmp(no){S.ove={no:no,month:S.ov.mode==='month'?S.ov.month:ymd(new Date()).slice(0,7)};go2('ove');loadOve()}
+function oveMove(n){var p=S.ove.month.split('-');S.ove.month=ymd(new Date(+p[0],+p[1]-1+n,1)).slice(0,7);loadOve()}
+function loadOve(){$('oveErr').textContent='';$('oveBody').innerHTML='<tr><td colspan="4" class="muted">讀取中…</td></tr>';$('oveSum').innerHTML='';$('oveAbn').style.display='none';
+ call('overview',{mode:'emp',no:S.ove.no,month:S.ove.month}).then(function(r){S.ove.month=r.month;$('title').textContent=r.name+' 的出勤';$('oveMonth').textContent=rocMonth(r.month);
+  var miss=r.days.filter(function(d){return d.missIn||d.missOut}).length,lates=r.days.filter(function(d){return d.late}),lm=lates.reduce(function(a,d){return a+(+d.late||0)},0),ear=r.days.filter(function(d){return d.early}).length;
+  $('oveSum').innerHTML='<div>出勤<b>'+r.days.filter(function(d){return d.in||d.out}).length+' 天</b></div><div>遲到<b class="'+(lates.length?'r':'')+'">'+lates.length+' 次</b>'+(lm?'共 '+lm+' 分':'')+'</div><div>早退<b class="'+(ear?'r':'')+'">'+ear+' 次</b></div><div>缺卡<b class="'+(miss?'r':'')+'">'+miss+' 筆</b></div>'+balTiles(r.bal);
+  $('oveBody').innerHTML=r.days.map(function(d){var note=[];if(d.late)note.push('<span class="pl r">遲到 '+d.late+' 分</span>');if(d.early)note.push('<span class="pl r">早退</span>');note=note.concat(d.leaves.map(function(x){return '<span class="pl b">'+esc(x)+'</span>'}),d.fixes.map(function(x){return '<span class="pl o">'+esc(x)+'</span>'}));if(d.holiday)note.push('<span class="pl g">休假日</span>');
+   return '<tr><td>'+d.date.slice(5)+'（'+d.wd+'）</td><td'+(d.missIn?' class="miss"':'')+'>'+(d.in||(d.missIn?'缺':'—'))+'</td><td'+(d.missOut?' class="miss"':'')+'>'+(d.out||(d.missOut?'缺':'—'))+'</td><td>'+note.join('<br>')+'</td></tr>'}).join('')||'<tr><td colspan="4" class="muted">沒有資料</td></tr>';
+  if(r.abnormal&&r.abnormal.length){$('oveAbn').style.display='';$('oveAbn').innerHTML='<h2>打卡異常（'+r.abnormal.length+' 次）</h2>'+r.abnormal.map(function(a){return '<div class="muted">'+esc(a.at.slice(5))+'　'+esc(a.result)+(a.dist!==''&&a.dist!=null?'　距'+esc(a.site)+' '+esc(a.dist)+' 公尺':'')+'</div>'}).join('')}
+ }).catch(function(e){$('oveBody').innerHTML='';$('oveErr').textContent=e.message})}
+function loadOvr(){$('ovrErr').textContent='';$('ovrList').innerHTML='<div class="muted">讀取中…</div>';
+ call('overview',{mode:'req'}).then(function(r){S.ovr=r;var dir=r.director;$('ovrTypeBox').style.display=dir?'none':'';$('ovrNote').textContent=dir?'本月、上個月的請假（只顯示假別和時數）。':'本月、上個月的請假、補打卡、加班確認。待核准的點一下進核准畫面。';
+  var cur=$('ovrEmp').value;$('ovrEmp').innerHTML='<option value="">全部</option>'+r.employees.map(function(e){return '<option value="'+esc(e.no)+'">'+esc(e.name)+'</option>'}).join('');$('ovrEmp').value=cur;drawOvr()}).catch(function(e){$('ovrList').innerHTML='';$('ovrErr').textContent=e.message})}
+function drawOvr(){var r=S.ovr;if(!r)return;var st=$('ovrStatus').value,ty=$('ovrType').value,em=$('ovrEmp').value;
+ var l=r.list.filter(function(x){return (!st||x.status===st)&&(!ty||x.type===ty)&&(!em||String(x.no)===em)});
+ $('ovrList').innerHTML=l.length?l.map(function(x){var can=!r.director&&x.status==='待核准';
+  return '<div class="it"'+(can?' onclick="openReq(\''+esc(x.id)+'\')"':'')+'><b>'+esc(x.name)+'</b>　'+esc(x.type)+tag(x.status)+'<div>'+reqLine(x)+'</div>'+
+   (!r.director&&x.reason&&x.type!=='加班確認'?'<div class="muted">原因：'+esc(x.reason)+'</div>':'')+(x.by?'<div class="muted">處理：'+esc(x.by)+(x.at?'（'+esc(x.at)+'）':'')+'</div>':'')+(can?'<div class="muted" style="color:var(--navy)">點一下核准 ›</div>':'')+'</div>'}).join(''):'<div class="muted">沒有符合的紀錄</div>'}
 
 /* ---------- 核准 ---------- */
 function loadApprove(){go2('approve');$('apList').innerHTML='<div class="muted">讀取中…</div>';got('pending','pending').then(drawApprove).catch(function(e){$('apList').innerHTML='<div class="err">'+esc(e.message)+'</div>'})}
