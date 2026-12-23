@@ -93,7 +93,7 @@ img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 <div class="card pres" id="pRes" style="display:none"><div class="ic" id="pIc">✓</div><div class="t1" id="pT1"></div><div class="t2" id="pT2"></div><div class="t3" id="pT3"></div></div>
 <button class="big" id="punchBtn" onclick="punch()">打卡<small id="punchHint">第一次＝上班</small></button>
 <div class="card loc" id="pLoc" style="display:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="pPin"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><div><b id="pSite"></b><span id="pRange" class="muted"></span></div></div>
-<div class="card" id="pTips" style="display:none;font-size:14px;line-height:1.7"><b>可以這樣做</b><div>1. 回到店裡再按一次「打卡」</div><div>2. 人在店裡卻顯示太遠：打開手機的「精確位置」，走到門口或戶外，等幾秒再試</div><div>3. 真的忘了打：之後用「補打卡」申請</div><a class="btn sec" href="#" onclick="go(\'fix\');return false">改用補打卡申請</a></div>
+<div class="card" id="pTips" style="display:none;font-size:14px;line-height:1.7"><b>可以這樣做</b><div>1. 回到店裡再按一次「打卡」</div><div>2. 人在店裡卻顯示太遠：打開手機的「精確位置」，走到門口或戶外，等幾秒再試</div><div>3. 真的忘了打：之後用「補打卡」申請</div><a class="btn sec" href="#" onclick="go('fix');return false">改用補打卡申請</a></div>
 <div class="card today"><div>今天上班<b id="tIn">--:--</b></div><div>今天下班<b id="tOut">--:--</b></div></div>
 <div class="hint" id="punchMsg">下班時再按一次「打卡」。之後每按一次都會更新下班時間，以最後一次為準。</div></div>
 
@@ -132,15 +132,15 @@ img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 <div class="view" id="v-choice"><div class="card"><h2>加班費／補休</h2><div class="muted">每筆加班自己選；沒選＝加班費。補休可累積到特休週年，沒休完自動轉加班費。</div><div class="list" id="chOt"></div></div>
 <div class="card"><h2>颱風假</h2><div class="muted">選「颱風假（不支薪）」或「用特休（照常領薪）」；沒選＝颱風假（不支薪）。</div><div class="list" id="chTy"></div></div><div class="err" id="chErr"></div></div>
 
-<div class="view" id="v-ov"><div class="chips c2" id="ovTabs" style="margin-bottom:10px"><button class="chip" data-v="today" onclick="ovMode(\'today\')">今天</button><button class="chip" data-v="month" onclick="ovMode(\'month\')">本月</button></div>
-<div class="chips" id="ovSite" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px"><button class="chip" data-v="全部" onclick="ovSite(\'全部\')">全部</button><button class="chip" data-v="東慶" onclick="ovSite(\'東慶\')">東慶</button><button class="chip" data-v="久順" onclick="ovSite(\'久順\')">久順</button></div>
+<div class="view" id="v-ov"><div class="chips c2" id="ovTabs" style="margin-bottom:10px"><button class="chip" data-v="today" onclick="ovMode('today')">今天</button><button class="chip" data-v="month" onclick="ovMode('month')">本月</button></div>
+<div class="chips" id="ovSite" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px"><button class="chip" data-v="全部" onclick="ovSite('全部')">全部</button><button class="chip" data-v="東慶" onclick="ovSite('東慶')">東慶</button><button class="chip" data-v="久順" onclick="ovSite('久順')">久順</button></div>
 <div class="mon" id="ovMon" style="display:none"><button aria-label="上個月" onclick="ovMove(-1)">‹</button><h2 id="ovMonth"></h2><button aria-label="下個月" onclick="ovMove(1)">›</button></div>
 <div class="tip" id="ovTrial" style="display:none">試用期間（116/03 以前）出勤以 Apollo 為準，這裡只看得到用 LINE 或櫃台電腦打卡的人。LINE 只留最近約兩個月，更早的請看新系統月結出勤表。</div>
 <div id="ovBody"><div class="muted">讀取中…</div></div><div class="err" id="ovErr"></div></div>
 
 <div class="view" id="v-ove"><div class="mon"><button aria-label="上個月" onclick="oveMove(-1)">‹</button><h2 id="oveMonth"></h2><button aria-label="下個月" onclick="oveMove(1)">›</button></div>
 <div class="sum" id="oveSum"></div><div class="card"><table><thead><tr><th>日期</th><th>上班</th><th>下班</th><th>備註</th></tr></thead><tbody id="oveBody"></tbody></table></div>
-<div class="card" id="oveAbn" style="display:none"></div><button class="btn sec" onclick="go(\'ov\')">返回全員出勤</button><div class="err" id="oveErr"></div></div>
+<div class="card" id="oveAbn" style="display:none"></div><button class="btn sec" onclick="go('ov')">返回全員出勤</button><div class="err" id="oveErr"></div></div>
 
 <div class="view" id="v-ovr"><div class="card"><div class="row"><div><label style="margin-top:0">狀態</label><select id="ovrStatus" onchange="drawOvr()"><option value="">全部</option><option>待核准</option><option>已核准</option><option>已退回</option><option>已取消</option></select></div>
 <div id="ovrTypeBox"><label style="margin-top:0">類別</label><select id="ovrType" onchange="drawOvr()"><option value="">全部</option><option>請假</option><option>補打卡</option><option>加班確認</option></select></div></div>
@@ -148,7 +148,7 @@ img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 <div class="card"><div class="muted" id="ovrNote">本月、上個月的紀錄。</div><div class="list" id="ovrList"><div class="muted">讀取中…</div></div></div><div class="err" id="ovrErr"></div></div>
 
 <div class="view" id="v-admin">
-<div class="row" style="margin-bottom:14px"><button class="btn" style="margin-top:0" onclick="go(\'ov\')">全員出勤</button><button class="btn" style="margin-top:0" onclick="go(\'ovr\')">請假紀錄</button></div>
+<div class="row" style="margin-bottom:14px"><button class="btn" style="margin-top:0" onclick="go('ov')">全員出勤</button><button class="btn" style="margin-top:0" onclick="go('ovr')">請假紀錄</button></div>
 <div class="card"><h2>測試模式</h2><div class="muted" id="adTest"></div><div class="row"><button class="btn sm" onclick="setTest(true)">開啟 2 小時</button><button class="btn sec sm" onclick="setTest(false)">關閉</button></div></div>
 <div class="card"><h2>🌀 宣布颱風假</h2><label>日期</label><input type="date" id="tyDate"><div class="row"><div><label>站別</label><select id="tySite"><option>兩站</option><option>東慶</option><option>久順</option></select></div><div><label>時段</label><select id="tyPart"><option>全天</option><option>下午</option></select></div></div>
 <button class="btn" onclick="typhoon()">宣布並通知員工</button><div class="muted">按下後立刻推播給該站已綁定的員工，請他們選「颱風假（不支薪）」或「用特休」。還沒人選擇前可以撤銷。</div><div class="list" id="tyList" style="margin-top:8px"></div><div class="err" id="tyErr"></div></div>
