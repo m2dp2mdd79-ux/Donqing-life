@@ -437,7 +437,7 @@ function loadPay(m){$('payErr').textContent='';$('payTrial').style.display='none
   $('payBody').innerHTML='<div class="card"><div class="net"><span class="muted">'+esc(s.name)+'　'+esc(s.label)+'　實發</span><b>'+money(s.total.net)+'</b></div><div class="pl2"><span>應發合計</span><b>'+money(s.total.gross)+'</b></div><div class="pl2"><span>應扣合計</span><b>'+money(s.total.deduct)+'</b></div></div>'
    +'<div class="card"><h2>應發明細</h2>'+payLines(s.pay)+'</div><div class="card"><h2>應扣明細</h2>'+payLines(s.deduct)+'</div>'
    +'<div class="card"><h2>出勤摘要</h2><div class="pl2"><span>出勤天數</span><b>'+esc(a.workDays)+' 天</b></div>'+(a.leave||[]).map(function(l){return '<div class="pl2"><span>'+esc(l.k)+'</span><b>'+esc(l.h)+' 小時</b></div>'}).join('')+'<div class="pl2"><span>加班</span><b>'+esc(a.otHours)+' 小時</b></div><div class="pl2"><span>遲到</span><b>'+esc(a.lateTimes)+' 次</b></div></div>'
-   +(s.rates.length?'<div class="card"><h2>時薪算式</h2>'+s.rates.map(function(x){return '<div class="muted" style="margin-bottom:6px">'+esc(x)+'</div>'}).join('')+'</div>':'')+'<div class="hint">如有疑問請洽會計。只有您自己看得到這張薪資單。</div>'
+   +(s.rates.length?'<div class="card"><h2>時薪算式</h2>'+s.rates.map(function(x){return '<div class="muted" style="margin-bottom:6px">'+esc(x)+'</div>'}).join('')+'</div>':'')+'<div class="hint">如有疑問請洽會計。在 LINE 上只有您自己看得到這張薪資單。</div>'
  }).catch(function(e){$('payBody').innerHTML='';$('payErr').textContent=e.message})}
 
 /* ---------- LIFF 試驗 ---------- */
