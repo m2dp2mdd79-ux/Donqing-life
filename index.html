@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><base target="_top">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>東慶員工專區</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<script defer src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 /* v29.2 外觀照設計稿「東慶 LINE 員工打卡介面」：Noto Sans TC、深藍 #1F3A5F、橘 #F2A33A、淺灰底、白卡片、圓角按鈕 */
 :root{--navy:#1F3A5F;--navy2:#122640;--amber:#F2A33A;--ink:#1A1F26;--mute:#4A5868;--line:#DDE3EA;--bd:#C5CFDB;--bg:#F4F6F9;--red:#C0392B;--red2:#A93226;--green:#00873C;--green2:#00602B;--lgreen:#E9F7EE;--blue:#E8EEF6;--orange:#FDF3E4;--orange2:#8A4F00}
@@ -73,6 +73,8 @@ td,th{padding:9px 4px;border-bottom:1px solid #EEF1F5;text-align:left;vertical-a
 .qr{display:flex;justify-content:center;margin:12px 0}
 img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 .step{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.step b{min-width:150px}
+.pl2{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #EEF1F5;font-size:15px}.pl2:last-child{border:0}.pl2 b{white-space:nowrap;font-variant-numeric:tabular-nums}.pl2 small{display:block;color:var(--mute);font-size:12px;line-height:1.5}
+.net{text-align:center;padding:6px 0 12px}.net b{display:block;font-size:40px;line-height:1.2;color:var(--navy);font-variant-numeric:tabular-nums}
 </style></head><body>
 <header><b id="title">東慶員工專區</b><button id="homeBtn" onclick="go('home')" style="display:none">選單</button></header>
 <div class="banner" id="testBanner">測試中，不計出勤</div>
@@ -98,13 +100,13 @@ img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 <div class="hint" id="punchMsg">下班時再按一次「打卡」。之後每按一次都會更新下班時間，以最後一次為準。</div></div>
 
 <div class="view" id="v-leave"><div class="tip" id="balTip" style="display:none"></div><div class="tip" id="noticeLink" style="display:none"><a href="#" style="font-weight:700;color:var(--navy)" onclick="go('notice');return false">請假須知：哪些假不扣全勤 ›</a></div><div class="card">
-<label style="margin-top:0">假別</label><div class="chips c3" id="lTypeChips"></div><select id="lType" style="position:absolute;left:-9999px" onchange="$('proofBox').style.display=this.value==='病假'?'block':'none';syncChips('lTypeChips',this.value)"></select>
+<label style="margin-top:0">假別</label><div class="chips c3" id="lTypeChips"></div><select id="lType" style="position:absolute;left:-9999px" onchange="showProof(this.value);syncChips('lTypeChips',this.value)"></select>
 <label>日期（一天一筆，請好幾天請分天送出）</label><input type="date" id="lDate">
 <label>時段</label><div class="chips" id="lSpan"></div>
 <div class="row" id="lCustom" style="display:none"><div><label>開始時間</label><select id="lStart"></select></div><div><label>時數（1 小時為單位）</label><input type="number" id="lHours" min="1" max="10" step="1" value="8"></div></div>
 <div class="muted" id="lSum" style="margin-top:8px"></div>
 <label>事由</label><textarea id="lReason" rows="3" placeholder="例：看診"></textarea>
-<div id="proofBox" style="display:none"><label>就醫證明照片（病假必附）</label><input type="file" id="lProof" accept="image/*"><div class="muted">照片只有核准的人看得到，審核完就刪除。</div></div>
+<div id="proofBox" style="display:none"><label id="proofLab">證明照片（必附）</label><input type="file" id="lProof" accept="image/*"><div class="muted">照片只有核准的人看得到，審核完就刪除。</div></div>
 <button class="btn" id="lSend" onclick="sendLeave()">送出，等經理核准</button><div class="err" id="lErr"></div></div></div>
 
 <div class="view" id="v-fix"><div class="tip o" id="fTip" style="display:none"></div><div class="card">
@@ -118,7 +120,11 @@ img.proof{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 
 <div class="view" id="v-att"><div class="mon"><button aria-label="上個月" onclick="attMove(-1)">‹</button><h2 id="attMonth"></h2><button aria-label="下個月" onclick="attMove(1)">›</button></div>
 <div class="sum" id="attSum"></div><div class="card"><div id="attMiss" class="err"></div><table><thead><tr><th>日期</th><th>上班</th><th>下班</th><th>備註</th></tr></thead><tbody id="attBody"></tbody></table>
-<div class="muted" id="attNote" style="margin-top:8px"></div></div></div>
+<div class="muted" id="attNote" style="margin-top:8px"></div></div><button class="btn sec" id="attPay" style="display:none" onclick="go('pay')">我的薪資單</button></div>
+
+<div class="view" id="v-pay"><div class="tip o" id="payTrial" style="display:none">試算，以會計實際發放為準</div>
+<div class="card" id="payPick" style="display:none"><label style="margin-top:0">月份</label><select id="paySel" onchange="loadPay(this.value)"></select></div>
+<div id="payBody"></div><div class="err" id="payErr"></div></div>
 
 <div class="view" id="v-mine"><div class="card"><h2>我的申請</h2><div class="list" id="mineList"></div></div></div>
 
@@ -165,9 +171,9 @@ var S={token:'',me:null,params:{},attM:'',cur:null,pos:null,pre:{}};
 function got(name,action,data){var v=S.pre[name];if(v){delete S.pre[name];return Promise.resolve(v)}return call(action,data)}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var TITLES={home:'員工專區',punch:'打卡',leave:'請假申請',fix:'補打卡',att:'我的出勤',mine:'我的申請',approve:'待核准',detail:'審核',admin:'管理',notice:'請假須知',bind:'員工綁定',test:'LIFF 試驗',choice:'加班／颱風假選擇',ov:'全員出勤',ove:'個人出勤',ovr:'請假紀錄'};
-function go(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});$('title').textContent=TITLES[v]||'東慶員工專區';$('homeBtn').style.display=(S.me&&v!=='home')?'':'none';window.scrollTo(0,0);
- if(v==='punch')showToday();if(v==='att')loadAtt();if(v==='mine')loadMine();if(v==='approve')loadApprove();if(v==='admin')loadAdmin();if(v==='notice')loadNotice();if(v==='choice')loadChoice();if(v==='ov')loadOv();if(v==='ovr')loadOvr();if(v==='leave')drawBal();if(v==='home')drawHome()}
+var TITLES={home:'員工專區',punch:'打卡',leave:'請假申請',fix:'補打卡',att:'我的出勤',mine:'我的申請',approve:'待核准',detail:'審核',admin:'管理',notice:'請假須知',bind:'員工綁定',test:'LIFF 試驗',choice:'加班／颱風假選擇',ov:'全員出勤',ove:'個人出勤',ovr:'請假紀錄',pay:'我的薪資單'};
+function go(v){S.view=v;document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});$('title').textContent=TITLES[v]||'東慶員工專區';$('homeBtn').style.display=(S.me&&v!=='home')?'':'none';window.scrollTo(0,0);
+ if(v==='punch')showToday();if(v==='att')loadAtt();if(v==='mine')loadMine();if(v==='approve')loadApprove();if(v==='admin')loadAdmin();if(v==='notice')loadNotice();if(v==='choice')loadChoice();if(v==='ov')loadOv();if(v==='ovr')loadOvr();if(v==='leave')drawBal();if(v==='pay')loadPay(S.params&&S.params.m);if(v==='home')drawHome()}
 function call(action,data){
  if(window.google&&google.script&&google.script.run){return new Promise(function(ok,no){google.script.run.withSuccessHandler(function(r){r&&r.ok?ok(r.data):no(new Error(r&&r.error||'系統錯誤'))}).withFailureHandler(no).liffRpc(action,S.token,data||{})})}
  return fetch(CFG.exec,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({liff:action,idToken:S.token,data:data||{}})}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error||'系統錯誤');return r.data})}
@@ -180,30 +186,50 @@ function fail(e){$('loadMsg').textContent='';$('loadErr').textContent=(e&&e.mess
 /* ---------- 啟動 ---------- */
 var GAS=!!(window.google&&google.script&&google.script.run);S.ov={mode:'today',site:'全部',month:''};
 function withTimeout(p,ms,msg){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error(msg))},ms)})])}
+/* v31 加速：打卡頁先出畫面，登入、定位、叫醒伺服器同時進行 */
+var NOWAIT=function(){return new Promise(function(){})};
+var PRIMARY=/[?&]liff[.]state=/.test(location.search);   /* LINE 先開這一次，登入後可能再轉一次網址 */
+var T0=(window.performance&&performance.timeOrigin)||Date.now();S.tScript=Date.now();
+try{var t0=+sessionStorage.getItem('dq_t0');if(PRIMARY)sessionStorage.setItem('dq_t0',String(T0));else{if(t0&&T0-t0<60000&&T0>=t0)T0=t0;sessionStorage.removeItem('dq_t0')}}catch(e){}
+/* 手機上只記今天的姓名、上下班時間（下次開頁先顯示），不記其他資料 */
+function snapLoad(){try{var o=JSON.parse(localStorage.getItem('dq_today')||'null');return o&&o.d===ymd(new Date())?o:null}catch(e){return null}}
+function snapSave(){try{if(!S.me||S.me.director||S.me.test)return;var t=curToday();localStorage.setItem('dq_today',JSON.stringify({d:ymd(new Date()),name:S.me.emp.name,in:t.in||'',out:t.out||'',range:S.me.range||0}))}catch(e){}}
+function snapClear(){try{localStorage.removeItem('dq_today')}catch(e){}}
+function curToday(){return S.today||S.me&&S.me.today||S.snap||{}}
+function sdkReady(){return new Promise(function(ok,no){var n=0;(function w(){if(window.liff)return ok();if(++n>500)return no(new Error('LINE 登入元件載入不到，請檢查網路後重新開啟'));setTimeout(w,30)})()})}
 function start(){S.params=readParams();
- if(S.params.p==='test'){go('test');runTest();return}
- if(!window.liff||!CFG.liffId){fail('LIFF 還沒設定，請洽經理');return}
- withTimeout(liff.init({liffId:CFG.liffId}),15000,'LINE 登入元件沒有回應（15 秒）').then(function(){
+ if(S.params.p==='test'){go('test');sdkReady().catch(function(){}).then(runTest);return}
+ if(!CFG.liffId){fail('LIFF 還沒設定，請洽經理');return}
+ var quick=S.params.p==='punch'&&!S.params.bind;
+ if(quick){S.snap=snapLoad();S.auto=S.snap&&S.snap.in?'':'want';go('punch');if(S.auto)autoBusy();if(!PRIMARY)prePos()}
+ if(!GAS&&window.fetch)fetch(CFG.exec,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({liff:'warm'})}).catch(function(){});
+ S.ready=sdkReady().then(function(){return withTimeout(liff.init({liffId:CFG.liffId}),15000,'LINE 登入元件沒有回應（15 秒）')}).then(function(){
   if(!liff.isLoggedIn()){
    if(GAS||liff.isInClient()){throw new Error('LINE 沒有自動登入（這個頁面放在 Apps Script 時 LINE 不能登入）。\n請通知經理改用外部網頁放法。')}
-   liff.login({redirectUri:location.href});return}
-  S.token=liff.getIDToken();if(!S.token)throw new Error('拿不到 LINE 登入憑證（LIFF 的 Scope 要勾 openid）');
+   liff.login({redirectUri:location.href});return NOWAIT()}
+  S.token=liff.getIDToken();if(!S.token)throw new Error('拿不到 LINE 登入憑證（LIFF 的 Scope 要勾 openid）');S.tLogin=Date.now()});
+ S.ready.then(function(){
   if(S.params.bind)return bindStart(S.params.bind);
-  return loadMe(S.params.p).then(function(){route(S.params.p||'home')})
- }).catch(fail)}
-function loadMe(p){var also={approve:'pending',mine:'mine',att:'attendance',notice:'notice',choice:'choices'}[p]||'';return call('me',{also:also}).then(function(r){S.me=r.emp?r:null;if(r.extra&&also)S.pre[also]=r.extra;
+  if(!quick)return loadMe(S.params.p).then(function(){route(S.params.p||'home')});
+  if(S.auto)autoPunch();else prePos();
+  return loadMe('punch').then(function(r){
+   if(r.director){S.auto='';route('home');return}
+   if(S.auto==='want'&&(r.today.in||r.test||!(r.v>=31)))autoEnd();
+   if(S.view==='punch'){showToday();$('homeBtn').style.display=''}})
+ }).catch(function(e){S.auto='';snapClear();fail(e)})}
+function loadMe(p){var also={approve:'pending',mine:'mine',att:'attendance',notice:'notice',choice:'choices'}[p]||'';return call('me',{also:also}).then(function(r){if(S.today&&r.today)r.today=S.today;S.me=r.emp?r:null;if(r.extra&&also)S.pre[also]=r.extra;
  if(!r.emp){throw new Error(r.waiting?'綁定申請已送出，等經理核准後就可以使用。':'您還不是已綁定的員工。\n請在店內掃經理提供的「員工綁定」QR Code。')}
  $('testBanner').classList.toggle('on',!!r.test);if(r.test)$('testBanner').textContent='測試中，不計出勤（到 '+r.test+'）';
- fillForms();return r})}
+ fillForms();snapSave();$('attPay').style.display=r.pay?'':'none';return r})}
 function route(p){if(S.me&&S.me.director){if(p==='ovm'){S.ov.mode='month';p='ov'}go({ov:1,ovr:1}[p]?p:'home');return}
  if(p==='ovm'){S.ov.mode='month';p='ov'}
- var ok={home:1,punch:1,leave:1,fix:1,att:1,mine:1,approve:1,admin:1,notice:CFG.notice?1:0,choice:1,ov:1,ovr:1};go(ok[p]?p:'home');
+ var ok={home:1,punch:1,leave:1,fix:1,att:1,mine:1,approve:1,admin:1,notice:CFG.notice?1:0,choice:1,ov:1,ovr:1,pay:1};go(ok[p]?p:'home');
  if(p==='approve'&&S.params.id)setTimeout(function(){openReq(S.params.id)},0)}
 function drawHome(){var m=S.me;if(!m)return;
  if(m.director){$('homeHello').innerHTML='<b>'+esc(m.emp.name)+'</b>　<span class="muted">董事（只能查看出勤）</span>';
   $('homeMenu').innerHTML='<button class="wide" onclick="S.ov.mode=\'today\';go(\'ov\')">今天出勤</button><button onclick="S.ov.mode=\'month\';go(\'ov\')">本月出勤</button><button onclick="go(\'ovr\')">請假一覽</button>';return}
  $('homeHello').innerHTML='<b>'+esc(m.emp.name)+'</b>　<span class="muted">工號 '+esc(m.emp.no)+(m.trial?'　（試用中，出勤以 Apollo 為準）':'')+'</span>';
- var b=[['punch','打卡<br><small style="font-weight:400;font-size:13px">'+(m.today.in?'上班 '+m.today.in+(m.today.out?'／下班 '+m.today.out:'')+'，再按更新下班':'今天還沒打卡')+'</small>','wide'],['leave','請假申請'],['fix','補打卡'],['att','我的出勤'],['mine','我的申請'],['choice','加班／颱風假選擇']];
+ var b=[['punch','打卡<br><small style="font-weight:400;font-size:13px">'+(m.today.in?'上班 '+m.today.in+(m.today.out?'／下班 '+m.today.out:'')+'，再按更新下班':'今天還沒打卡')+'</small>','wide'],['leave','請假申請'],['fix','補打卡'],['att','我的出勤'],['mine','我的申請'],['choice','加班／颱風假選擇']];if(m.pay)b.push(['pay','我的薪資單']);
  if(m.approver)b.push(['approve','待核准'+(m.pending?' ('+m.pending+')':''),'ap']);if(m.admin)b.push(['admin','管理']);if(CFG.notice)b.push(['notice','請假須知']);
  if((b.length-1)%2)b[b.length-1][2]=(b[b.length-1][2]||'')+' last';
  $('homeMenu').innerHTML=b.map(function(x){return '<button class="'+(x[2]||'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
@@ -215,7 +241,7 @@ var SPANS={'整天':['08:00',8],'上午':['08:00',4],'下午':['13:00',4]};
 function pickSpan(v){S.span=v;syncChipsSpan();$('lCustom').style.display=v==='幾小時'?'':'none';if(SPANS[v]){$('lStart').value=SPANS[v][0];$('lHours').value=SPANS[v][1]}leaveSum()}
 function syncChipsSpan(){Array.prototype.forEach.call($('lSpan').children,function(c){c.classList.toggle('on',c.getAttribute('data-v')===S.span)})}
 function leaveSum(){var h=+$('lHours').value||0;$('lSum').textContent='共 '+h+' 小時'+(h>=8?'（1 天）':'')+'，'+$('lStart').value+' 開始。'}
-function fillForms(){var t=new Date();['lDate','fDate'].forEach(function(i){if(!$(i).value)$(i).value=ymd(t)});
+function fillForms(){var t=new Date();['lDate','fDate'].forEach(function(i){if(!$(i).value)$(i).value=ymd(t);if(S.me.minDate)$(i).min=S.me.minDate});$('fDate').max=ymd(t);
  if(!$('lType').options.length)$('lType').innerHTML=(S.me.leaveTypes||[]).map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
  if(!$('lStart').options.length){var h='';for(var i=7;i<=18;i++){var v=('0'+i).slice(-2)+':00';h+='<option'+(i===8?' selected':'')+'>'+v+'</option>'}$('lStart').innerHTML=h}
  if(!$('lTypeChips').children.length)chips('lTypeChips','lType',S.me.leaveTypes||[]);
@@ -232,32 +258,60 @@ function bindSend(agree){if(agree&&!$('bindAgree').checked){$('bindErr').textCon
 
 /* ---------- 打卡 ---------- */
 var WD='日一二三四五六';function rocDay(d){return (d.getFullYear()-1911)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2)+'（'+WD.charAt(d.getDay())+'）'}
-function showToday(){var t=S.me&&S.me.today||{};$('tIn').textContent=t.in||'尚未打卡';$('tIn').className=t.in?'':'none';$('tOut').textContent=t.out||'尚未打卡';$('tOut').className=t.out?'':'none';$('punchHint').textContent=t.in?'再按更新下班':'第一次＝上班';
- if(S.me)$('pWho').innerHTML=esc(S.me.emp.name)+'　'+esc(S.me.emp.no)+'<small>'+rocDay(new Date())+'</small>'}
+function showToday(){var t=curToday();$('tIn').textContent=t.in||'尚未打卡';$('tIn').className=t.in?'':'none';$('tOut').textContent=t.out||'尚未打卡';$('tOut').className=t.out?'':'none';$('punchHint').textContent=t.in?'再按更新下班':'第一次＝上班';
+ var w=S.me?esc(S.me.emp.name)+'　'+esc(S.me.emp.no):S.snap?esc(S.snap.name):'';$('pWho').innerHTML=(w||'　')+'<small>'+rocDay(new Date())+'</small>';if(S.auto)$('punchHint').textContent='自動打上班卡中'}
 function showPunch(r){var ok=r.result==='成功',test=r.result==='測試',res=$('pRes');res.style.display='';res.className='card pres'+(ok?'':test?' test':' bad');
  $('pIc').textContent=ok?'✓':test?'!':'!';$('pT1').textContent=ok?r.kind+'打卡成功':test?'測試打卡（不計出勤）':(r.result==='定位不準'?'定位不準，沒有打卡':'不在打卡範圍，沒有打卡');
  $('pT2').textContent=ok||test?r.at||'':'';$('pT2').style.display=ok||test?'':'none';
- $('pT3').innerHTML=ok?'<span class="muted">時間以伺服器時間為準</span>':test?esc(r.message):(r.result==='定位不準'?esc(r.message):'目前距'+esc(r.site)+' <b>'+(r.dist>=1000?(r.dist/1000).toFixed(1)+' 公里':r.dist+' 公尺')+'</b>，<br>要在店的 '+esc(r.range)+' 公尺內才能打卡。');
+ $('pT3').innerHTML=ok?'<span class="muted">'+(r.auto?'已自動打上班卡，':'')+'時間以伺服器時間為準</span>':test?esc(r.message):(r.result==='定位不準'?esc(r.message):'目前距'+esc(r.site)+' <b>'+(r.dist>=1000?(r.dist/1000).toFixed(1)+' 公里':r.dist+' 公尺')+'</b>，<br>要在店的 '+esc(r.range)+' 公尺內才能打卡。');
  if(r.site!=null){$('pLoc').style.display=ok||test?'':'none';$('pLoc').style.color=ok?'var(--green)':'var(--mute)';$('pSite').textContent=r.site+'　距離 '+r.dist+' 公尺';$('pRange').textContent=ok?'在打卡範圍內（'+r.range+' 公尺）':'打卡範圍 '+r.range+' 公尺';$('pRange').style.color=ok?'var(--green2)':''}
  $('pTips').style.display=!ok&&!test?'':'none';$('punchBtn').firstChild.textContent=ok?'打卡':'再打一次';
  $('punchMsg').textContent=ok?'下班時再按一次「打卡」。之後每按一次都會更新下班時間，以最後一次為準。':(test?'':'這次嘗試會記錄成「異常」，經理看得到。')}
 function getPos(timeout){return new Promise(function(ok,no){if(!navigator.geolocation){no(new Error('這支手機不支援定位'));return}
  navigator.geolocation.getCurrentPosition(function(p){ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy})},function(e){no(new Error(e.code===1?'請允許 LINE 使用定位（手機設定 → LINE → 位置）':'抓不到定位，請到空曠處再試'))},{enableHighAccuracy:true,timeout:timeout||15000,maximumAge:0})})}
-function punch(){var b=$('punchBtn');b.disabled=true;$('punchMsg').textContent='定位中…';
- getPos().then(function(p){return call('punch',p).then(function(r){
-  if(r.result==='定位不準'){$('punchMsg').textContent='定位不準，自動再抓一次…';return getPos(20000).then(function(p2){return call('punch',p2)})}return r})
- }).then(function(r){S.me.today=r.today;showToday();showPunch(r);var m=$('punchMsg');m.setAttribute('data-msg',r.message);m.className='hint '+(r.result==='成功'?'ok':(r.result==='測試'?'':'err'));var extra=r.result==='成功'?'下班時再按一次「打卡」，以最後一次為準。':(r.result==='測試'?'':'這次嘗試會記錄成「異常」，經理看得到。');m.textContent=r.message+(extra?'　'+extra:'')})
+/* v31 定位：先用 30 秒內的位置；誤差比打卡範圍小就直接用，不等更準的 */
+function quickPos(){var g=navigator.geolocation;if(!g||!g.watchPosition)return getPos();
+ return new Promise(function(ok,no){var best=null,id=null,done=false,t1,t2,want=S.me&&S.me.range||S.snap&&S.snap.range||100,t0w=Date.now();
+  function end(err){if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);if(id!==null)g.clearWatch(id);best?ok(best):no(err)}
+  t1=setTimeout(function(){if(best)end()},6000);t2=setTimeout(function(){end(new Error('抓不到定位，請到空曠處再試'))},15000);
+  id=g.watchPosition(function(p){var c={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};if(!best||c.acc<best.acc)best=c;if(best.acc<=want||Date.now()-t0w>6000)end()},
+   function(e){if(e.code===1)end(new Error('請允許 LINE 使用定位（手機設定 → LINE → 位置）'))},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+  if(done)g.clearWatch(id)})}
+function prePos(){if(S.posP)return S.posP;var a=Date.now();S.posP=quickPos().then(function(p){S.pos=p;S.posAt=Date.now();S.tGps=S.posAt-a;S.posP=null;return p},function(e){S.posP=null;throw e});S.posP.catch(function(){});return S.posP}
+function nowPos(){return S.pos&&Date.now()-S.posAt<30000?Promise.resolve(S.pos):prePos()}
+/* 送出打卡；伺服器說定位可能不準（retry）就重抓一次更準的 */
+function sendPunch(action,p){var a=Date.now();function send(q,first){return call(action,{lat:q.lat,lng:q.lng,acc:q.acc,first:first})}
+ return send(p,true).then(function(r){if(!r.retry&&r.result!=='定位不準')return r;
+  $('punchMsg').textContent='定位不準，自動再抓一次…';S.pos=null;return getPos(20000).then(function(q){return send(q,false)})}).then(function(r){S.tServer=Date.now()-a;return r})}
+function punchMsg(r,extra){var m=$('punchMsg');m.setAttribute('data-msg',r.message);m.className='hint '+(r.result==='成功'?'ok':(r.result==='測試'?'':'err'));m.textContent=r.message+(extra?'　'+extra:'')}
+function sendTime(auto,from){call('punchTime',{auto:auto,total:Date.now()-from,open:S.tScript-T0,login:(S.tLogin||0)-S.tScript,gps:S.tGps,server:S.tServer}).catch(function(){})}
+function autoBusy(){$('punchBtn').disabled=true;$('punchMsg').className='hint';$('punchMsg').textContent='定位中，今天還沒打上班卡就會自動打卡…'}
+function autoEnd(){S.auto='';$('punchBtn').disabled=false;$('punchMsg').className='hint';$('punchMsg').textContent='下班時再按一次「打卡」。之後每按一次都會更新下班時間，以最後一次為準。';showToday()}
+function autoPunch(){prePos().then(function(p){if(S.auto!=='want')return;S.auto='sent';$('punchMsg').textContent='自動打上班卡中…';
+  return sendPunch('autoPunch',p).then(function(r){autoEnd();S.today=r.today;if(S.me)S.me.today=r.today;showToday();snapSave();if(r.skipped)return;showPunch(r);
+   punchMsg(r,r.result==='成功'?'下班一定要自己按「打卡」。':'這次沒有打卡，也不會記成異常。');if(r.result==='成功')sendTime(true,T0)})
+ }).catch(function(e){if(!S.auto)return;autoEnd();if(/不支援的動作/.test(e.message))return;$('punchMsg').textContent=e.message+'　請按「打卡」再試一次。';$('punchMsg').className='hint err'})}
+function punch(){var b=$('punchBtn'),from=Date.now();b.disabled=true;$('punchMsg').className='hint';$('punchMsg').textContent='定位中…';
+ Promise.all([nowPos(),S.ready]).then(function(x){$('punchMsg').textContent='打卡中…';return sendPunch('punch',x[0])
+ }).then(function(r){S.today=r.today;if(S.me)S.me.today=r.today;showToday();showPunch(r);snapSave();
+  punchMsg(r,r.result==='成功'?'下班時再按一次「打卡」，以最後一次為準。':(r.result==='測試'?'':'這次嘗試會記錄成「異常」，經理看得到。'));if(r.result==='成功')sendTime(false,from)})
  .catch(function(e){$('punchMsg').textContent=e.message;$('punchMsg').className='hint err'}).then(function(){b.disabled=false})}
 
 /* ---------- 請假、補打卡 ---------- */
 function shrink(file){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){var img=new Image();img.onload=function(){var k=Math.min(1,1600/Math.max(img.width,img.height));var c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok({mime:'image/jpeg',data:c.toDataURL('image/jpeg',0.8)})};img.onerror=function(){no(new Error('照片讀不到，請換一張'))};img.src=r.result};r.onerror=no;r.readAsDataURL(file)})}
+function proofOf(t){return ((S.me&&S.me.proofLeaves)||{'病假':'就醫證明或藥袋'})[t]||''}
+function showProof(t){var p=proofOf(t);$('proofBox').style.display=p?'block':'none';$('proofLab').textContent='證明照片（必附）：'+p}
+function dateErr(d,fix){if(!d)return '請選日期';if(S.me.minDate&&d<S.me.minDate)return (S.me.minDate.slice(8)==='01'?'只能申請 '+S.me.minDate+' 以後的日子':'綁定 LINE（'+S.me.minDate+'）以前的出勤請洽會計');if(fix&&d>ymd(new Date()))return '補打卡只能補今天以前的日子';return ''}
 function sendLeave(){var d={type:'請假',leaveType:$('lType').value,date:$('lDate').value,start:$('lStart').value,hours:+$('lHours').value,reason:$('lReason').value};
- var f=$('lProof').files&&$('lProof').files[0];if(d.leaveType==='病假'&&!f){$('lErr').textContent='病假要附就醫證明照片';return}
+ var bad=dateErr(d.date);if(bad){$('lErr').textContent=bad;return}
+ var need=proofOf(d.leaveType),f=$('lProof').files&&$('lProof').files[0];if(need&&!f){$('lErr').textContent=d.leaveType+'要附證明照片（'+need+'）';return}
  $('lSend').disabled=true;$('lErr').textContent='送出中…';
- (d.leaveType==='病假'?shrink(f).then(function(p){d.proof=p}):Promise.resolve()).then(function(){return call('submit',d)})
+ (need?shrink(f).then(function(p){d.proof=p}):Promise.resolve()).then(function(){return call('submit',d)})
  .then(function(r){$('lErr').textContent='';$('lReason').value='';$('lProof').value='';if(r.mine)S.pre.mine=r.mine;go('mine');setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('lErr').textContent=e.message}).then(function(){$('lSend').disabled=false})}
 function sendFix(){var pre=$('fPreset').value,note=$('fReason').value.trim();if(!pre&&!note){$('fErr').textContent='請選原因或寫說明';return}
- var d={type:'補打卡',date:$('fDate').value,which:$('fWhich').value,time:$('fTime').value,reason:pre?(pre+(note?'：'+note:'')):note};$('fErr').textContent='送出中…';
+ var d={type:'補打卡',date:$('fDate').value,which:$('fWhich').value,time:$('fTime').value,reason:pre?(pre+(note?'：'+note:'')):note};
+ var bad=dateErr(d.date,true),n=new Date();if(!bad&&d.date===ymd(n)&&d.time>('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2))bad='補打卡時間不能晚於現在';if(bad){$('fErr').textContent=bad;return}
+ $('fErr').textContent='送出中…';
  call('submit',d).then(function(r){$('fErr').textContent='';$('fReason').value='';$('fPreset').value='';syncChips('fPresetChips','');$('fTip').style.display='none';if(r.mine)S.pre.mine=r.mine;go('mine');setTimeout(function(){alert(r.message)},50)}).catch(function(e){$('fErr').textContent=e.message})}
 function tag(st){return '<span class="tag '+(st==='待核准'?'p':st==='已核准'?'y':'n')+'">'+esc(st)+'</span>'}
 function reqLine(r){if(r.type==='加班確認')return esc(r.date)+'　'+esc(r.start)+'～'+esc(r.end)+'（'+esc(r.hours)+' 小時）'+(r.reason?'　'+esc(r.reason):'')+(r.notReason?'　不算：'+esc(r.notReason):'');return r.type==='請假'?esc(r.leaveType)+'　'+esc(r.date)+'　'+esc(r.start)+'～'+esc(r.end)+'（'+esc(r.hours)+' 小時）'+(r.proof?'　'+esc(r.proof):''):(r.type==='補打卡'?'補'+esc(r.which)+'　'+esc(r.date)+' '+esc(r.time):'員工綁定')}
@@ -371,6 +425,20 @@ function drawChoice(r){
 function loadChoice(){$('chErr').textContent='';$('chOt').innerHTML='<div class="muted">讀取中…</div>';$('chTy').innerHTML='';got('choices','choices').then(drawChoice).catch(function(e){$('chErr').textContent=e.message})}
 function choose(kind,ref,c){$('chErr').textContent='儲存中…';call('choose',{kind:kind,refId:ref,choice:c}).then(function(r){$('chErr').innerHTML='<span class="ok">'+esc(r.message)+'</span>';drawChoice(r.list)}).catch(function(e){$('chErr').textContent=e.message})}
 function loadNotice(){$('noticeText').textContent='讀取中…';got('notice','notice').then(function(r){$('noticeText').textContent=r.text}).catch(function(e){$('noticeText').textContent=e.message})}
+
+/* ---------- v31 我的薪資單（只有本人看得到） ---------- */
+function money(v){var n=Math.round((+v||0)*100)/100;return String(n).replace(/\B(?=(\d{3})+(?!\d))/,function(){return ','})}
+function payLines(a){return a.map(function(x){return '<div class="pl2"><span>'+esc(x.k)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</span><b>'+money(x.v)+'</b></div>'}).join('')||'<div class="muted">沒有</div>'}
+function loadPay(m){$('payErr').textContent='';$('payTrial').style.display='none';$('payBody').innerHTML='<div class="card muted">讀取中…</div>';
+ call('payslip',{month:m||''}).then(function(r){var s=r.slip;
+  if(!s){$('payPick').style.display='none';$('payBody').innerHTML='<div class="card muted">還沒有薪資單。月結完成後會用 LINE 通知您。</div>';return}
+  $('payPick').style.display='';$('paySel').innerHTML=r.months.map(function(x){return '<option value="'+esc(x.month)+'"'+(x.month===s.month?' selected':'')+'>'+esc(x.label)+'</option>'}).join('');
+  $('payTrial').style.display=s.trial?'':'none';var a=s.att||{};
+  $('payBody').innerHTML='<div class="card"><div class="net"><span class="muted">'+esc(s.name)+'　'+esc(s.label)+'　實發</span><b>'+money(s.total.net)+'</b></div><div class="pl2"><span>應發合計</span><b>'+money(s.total.gross)+'</b></div><div class="pl2"><span>應扣合計</span><b>'+money(s.total.deduct)+'</b></div></div>'
+   +'<div class="card"><h2>應發明細</h2>'+payLines(s.pay)+'</div><div class="card"><h2>應扣明細</h2>'+payLines(s.deduct)+'</div>'
+   +'<div class="card"><h2>出勤摘要</h2><div class="pl2"><span>出勤天數</span><b>'+esc(a.workDays)+' 天</b></div>'+(a.leave||[]).map(function(l){return '<div class="pl2"><span>'+esc(l.k)+'</span><b>'+esc(l.h)+' 小時</b></div>'}).join('')+'<div class="pl2"><span>加班</span><b>'+esc(a.otHours)+' 小時</b></div><div class="pl2"><span>遲到</span><b>'+esc(a.lateTimes)+' 次</b></div></div>'
+   +(s.rates.length?'<div class="card"><h2>時薪算式</h2>'+s.rates.map(function(x){return '<div class="muted" style="margin-bottom:6px">'+esc(x)+'</div>'}).join('')+'</div>':'')+'<div class="hint">如有疑問請洽會計。只有您自己看得到這張薪資單。</div>'
+ }).catch(function(e){$('payBody').innerHTML='';$('payErr').textContent=e.message})}
 
 /* ---------- LIFF 試驗 ---------- */
 var T={};function stepRow(k,v,good){T[k]=v;$('testSteps').innerHTML+='<div class="step"><b>'+esc(k)+'</b><span class="'+(good===true?'ok':good===false?'err':'muted')+'">'+esc(v)+'</span></div>'}
